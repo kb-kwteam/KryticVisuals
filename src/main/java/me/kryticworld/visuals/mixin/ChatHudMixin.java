@@ -51,24 +51,38 @@ public abstract class ChatHudMixin {
             argsOnly = true
     )
     private Text krytic$compactDuplicate(Text message) {
+        Text out = message;
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.STREAMER_MODE)) {
+            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc != null && mc.player != null) {
+                String self = mc.player.getName().getString();
+                String s = out.getString();
+                if (!self.isEmpty() && s.contains(self)) {
+                    out = Text.literal(s.replace(self, "KryticUser"));
+                }
+            }
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_HEADS) && out.getString().contains("<")) {
+            out = Text.literal("▪ ").formatted(Formatting.AQUA).append(out);
+        }
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_TWEAKS) || !VisualConfig.chatCompactDupes) {
             krytic$lastRaw = null;
             krytic$repeatCount = 1;
-            return message;
+            return out;
         }
-        String raw = message.getString();
+        String raw = out.getString();
         me.kryticworld.visuals.VisualState.checkAutoGg(raw);
-        if (raw.isBlank()) return message;
+        if (raw.isBlank()) return out;
 
         if (raw.equals(krytic$lastRaw) && !this.messages.isEmpty()) {
             krytic$repeatCount++;
             this.messages.remove(0);
             this.refresh();
-            return message.copy().append(Text.literal(" [x" + krytic$repeatCount + "]").formatted(Formatting.GRAY));
+            return out.copy().append(Text.literal(" [x" + krytic$repeatCount + "]").formatted(Formatting.GRAY));
         }
 
         krytic$lastRaw = raw;
         krytic$repeatCount = 1;
-        return message;
+        return out;
     }
 }

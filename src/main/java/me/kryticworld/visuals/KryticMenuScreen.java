@@ -683,8 +683,12 @@ public class KryticMenuScreen extends Screen {
                 case SCOREBOARD -> list.add(SettingEntry.toggle("hud_sb_num", "Скрыть числа", () -> VisualConfig.scoreboardHideNumbers,
                         () -> VisualConfig.scoreboardHideNumbers = !VisualConfig.scoreboardHideNumbers));
                 case BOSSBAR -> list.add(SettingEntry.info("hud_bb_info", "Стиль", () -> "Krytic"));
-                case POTIONS -> list.add(SettingEntry.toggle("hud_potions", "Всегда виден", () -> VisualConfig.potionsAlwaysShow,
-                        () -> VisualConfig.potionsAlwaysShow = !VisualConfig.potionsAlwaysShow));
+                case POTIONS -> {
+                    list.add(SettingEntry.toggle("hud_potions", "Всегда виден", () -> VisualConfig.potionsAlwaysShow,
+                            () -> VisualConfig.potionsAlwaysShow = !VisualConfig.potionsAlwaysShow));
+                    list.add(SettingEntry.toggle("hud_potions_bars", "Полосы длительности", () -> VisualConfig.potionsShowBars,
+                            () -> VisualConfig.potionsShowBars = !VisualConfig.potionsShowBars));
+                }
                 case TARGET_HUD -> {
                     list.add(SettingEntry.toggle("hud_tgt_hp", "Цифры HP", () -> VisualConfig.targetShowHpNumbers,
                             () -> VisualConfig.targetShowHpNumbers = !VisualConfig.targetShowHpNumbers));
@@ -948,6 +952,39 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.action("ut_prof_2", "Профиль: Стройка", VisualConfig.activeProfileIndex == 2 ? "Актив" : "Выбр.",
                         () -> VisualConfig.switchProfile(2)));
             }
+            case MOUSESTROKES -> list.add(SettingEntry.info("hud_ms_info", "Режим", () -> "Трекинг + LMB/RMB"));
+            case SATURATION_HUD -> list.add(SettingEntry.info("hud_sat_info", "Превью еды", () -> "В руке (+Еда/+Сат)"));
+            case ARMOR_PROTECTION -> list.add(SettingEntry.info("hud_ap_info", "Расчёт", () -> "Броня + EPF %"));
+            case STOPWATCH_HUD -> {
+                list.add(SettingEntry.action("hud_sw_tog", "Секундомер",
+                        VisualState.isStopwatchRunning() ? "Пауза" : "Старт", VisualState::toggleStopwatch));
+                list.add(SettingEntry.action("hud_sw_rst", "Сбросить таймер", "00:00.0", VisualState::resetStopwatch));
+            }
+            case RESOURCE_PACK_HUD -> list.add(SettingEntry.info("hud_rp_info", "Отображение", () -> "Активный ресурспак"));
+            case ITEM_SWAY -> list.add(SettingEntry.info("vis_is_info", "Плавность", () -> "Инерция руки"));
+            case CAMERA_OVERHAUL -> list.add(SettingEntry.info("vis_co_info", "Наклон", () -> "В движении (Roll)"));
+            case GLOWING_LOOT -> list.add(SettingEntry.info("vis_gl_info", "Проверка", () -> "Только в видимости"));
+            case FALLING_LEAVES -> list.add(SettingEntry.info("vis_fl_info", "Частицы", () -> "Листва + Пыль"));
+            case SUBTLE_PARTICLES -> list.add(SettingEntry.info("vis_sp_info", "Детали", () -> "Костёр / Фонари / Факел"));
+            case CHUNK_BORDERS_3D -> list.add(SettingEntry.info("vis_cb_info", "Сетка 16x16", () -> "Вокруг игрока"));
+            case LIGHT_OVERLAY -> list.add(SettingEntry.info("vis_lo_info", "Метки", () -> "Блочный свет = 0"));
+            case GRAFFITI_3D -> {
+                list.add(SettingEntry.cycle("vis_gr_st", "Стиль граффити", VisualConfig::getGraffitiLabel,
+                        () -> VisualConfig.graffitiStyle = (VisualConfig.graffitiStyle + 1) % 4));
+                list.add(SettingEntry.action("vis_gr_pl", "Поставить в мире", "Метка", VisualState::placeGraffiti));
+            }
+            case BUILDING_SHAPES -> {
+                list.add(SettingEntry.cycle("vis_bs_rad", "Радиус сферы", VisualConfig::getBuildingRadiusLabel,
+                        () -> VisualConfig.buildingRadiusPreset = (VisualConfig.buildingRadiusPreset + 1) % 4));
+                list.add(SettingEntry.action("vis_bs_set", "Центр сферы", "На себя", VisualState::setBuildingCenterToPlayer));
+                list.add(SettingEntry.action("vis_bs_clr", "Сбросить сферу", "Сброс", VisualState::clearBuildingCenter));
+            }
+            case TIER_TEAM_TAG -> list.add(SettingEntry.info("vis_tt_info", "Префикс", () -> "[KW] над игроком"));
+            case WAVEY_CAPES -> list.add(SettingEntry.color("vis_wc_col", "Цвет плаща",
+                    () -> VisualConfig.getExtraColorLabel(VisualConfig.capeColorIndex),
+                    () -> VisualConfig.capeColorIndex = (VisualConfig.capeColorIndex + 1) % 7));
+            case LOW_HP_HEARTBEAT -> list.add(SettingEntry.info("ut_hb_info", "Триггер", () -> "<= 6 HP и <= 4 Еды"));
+            case CHAT_HEADS -> list.add(SettingEntry.info("ut_chh_info", "В чате", () -> "Цветной значок ▪"));
         }
 
         return list;

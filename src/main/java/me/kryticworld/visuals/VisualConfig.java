@@ -54,6 +54,11 @@ public class VisualConfig {
         FALL_ALERT  ("fall_alert",  "Fall / Void Alert", ModuleTab.HUD, true,  3, 0.50f, 0.52f),
         FIREWORK_ALERT("firework_alert","Firework Alert",ModuleTab.HUD, true,  3, 0.50f, 0.58f),
         HUNGER_ALERT("hunger_alert","Hunger Alert",      ModuleTab.HUD, false, 3, 0.50f, 0.64f),
+        MOUSESTROKES("mousestrokes","Mousestrokes HUD",  ModuleTab.HUD, false, 3, 0.14f, 0.16f),
+        SATURATION_HUD("saturation_hud","Saturation & Food",ModuleTab.HUD,false,3, 0.50f, 0.82f),
+        ARMOR_PROTECTION("armor_protection","Armor Protection %",ModuleTab.HUD,false,3,0.99f,0.88f),
+        STOPWATCH_HUD("stopwatch_hud","Секундомер (HUD)",ModuleTab.HUD, false, 3, 0.01f, 0.28f),
+        RESOURCE_PACK_HUD("resource_pack_hud","Ресурспак (HUD)",ModuleTab.HUD,false,3,0.99f,0.96f),
 
         // ─── Visuals Modules (30) ───────────────────────────────────────
         LOW_FIRE      ("low_fire",      "Low Fire",        ModuleTab.VISUALS, true,  3, 0, 0),
@@ -95,6 +100,17 @@ public class VisualConfig {
         BLOCK_PLACE_ANIM("block_place_anim","Block Place 3D",ModuleTab.VISUALS, true, 3, 0, 0),
         ENTITY_CULLING("entity_culling","Entity Culling FPS",ModuleTab.VISUALS,false, 3, 0, 0),
         CUSTOM_FOV    ("custom_fov",    "Custom FOV",      ModuleTab.VISUALS, false, 3, 0, 0),
+        ITEM_SWAY     ("item_sway",     "Item Sway (Инерция)",ModuleTab.VISUALS,true, 3, 0, 0),
+        CAMERA_OVERHAUL("camera_overhaul","Camera Roll (Физика)",ModuleTab.VISUALS,false,3,0,0),
+        GLOWING_LOOT  ("glowing_loot",  "Подсветка лута 3D",ModuleTab.VISUALS,true,  3, 0, 0),
+        FALLING_LEAVES("falling_leaves","Листопад и пыль", ModuleTab.VISUALS, true,  3, 0, 0),
+        SUBTLE_PARTICLES("subtle_particles","Микро-частицы",ModuleTab.VISUALS, true,  3, 0, 0),
+        CHUNK_BORDERS_3D("chunk_borders_3d","Границы чанка 3D",ModuleTab.VISUALS,false,3, 0, 0),
+        LIGHT_OVERLAY ("light_overlay", "Light Level 3D",  ModuleTab.VISUALS, false, 3, 0, 0),
+        GRAFFITI_3D   ("graffiti_3d",   "3D Граффити",     ModuleTab.VISUALS, true,  3, 0, 0),
+        BUILDING_SHAPES("building_shapes","3D Сфера стройки",ModuleTab.VISUALS,false, 3, 0, 0),
+        TIER_TEAM_TAG ("tier_team_tag", "Team / Tier Теги",ModuleTab.VISUALS, true,  3, 0, 0),
+        WAVEY_CAPES   ("wavey_capes",   "Плавный 3D-плащ", ModuleTab.VISUALS, true,  3, 0, 0),
 
         // ─── Utilities Modules (21) ─────────────────────────────────────
         ZOOM          ("zoom",          "Zoom (Приближ.)", ModuleTab.UTILITIES, true,  3, 0, 0),
@@ -133,7 +149,9 @@ public class VisualConfig {
         EXACT_DURABILITY("exact_durability","Точная прочность",ModuleTab.UTILITIES,true, 3, 0, 0),
         CHAT_MENTION  ("chat_mention",  "Звук упоминания", ModuleTab.UTILITIES, true,  3, 0, 0),
         CHAT_ANTISPAM ("chat_antispam", "Anti-Spam чат",   ModuleTab.UTILITIES, true,  3, 0, 0),
-        TAB_PING      ("tab_ping",      "Tab Ping (ms)",   ModuleTab.UTILITIES, true,  3, 0, 0);
+        TAB_PING      ("tab_ping",      "Tab Ping (ms)",   ModuleTab.UTILITIES, true,  3, 0, 0),
+        LOW_HP_HEARTBEAT("low_hp_heartbeat","Звук сердца", ModuleTab.UTILITIES, true,  3, 0, 0),
+        CHAT_HEADS    ("chat_heads",    "Значки в чате",   ModuleTab.UTILITIES, true,  3, 0, 0);
 
         public final String key;
         public final String displayName;
@@ -225,6 +243,11 @@ public class VisualConfig {
     public static final ModuleSettings fallAlert   = ALL_SETTINGS[ModuleId.FALL_ALERT.ordinal()];
     public static final ModuleSettings fireworkAlert = ALL_SETTINGS[ModuleId.FIREWORK_ALERT.ordinal()];
     public static final ModuleSettings hungerAlert = ALL_SETTINGS[ModuleId.HUNGER_ALERT.ordinal()];
+    public static final ModuleSettings mousestrokes = ALL_SETTINGS[ModuleId.MOUSESTROKES.ordinal()];
+    public static final ModuleSettings saturationHud = ALL_SETTINGS[ModuleId.SATURATION_HUD.ordinal()];
+    public static final ModuleSettings armorProtection = ALL_SETTINGS[ModuleId.ARMOR_PROTECTION.ordinal()];
+    public static final ModuleSettings stopwatchHud = ALL_SETTINGS[ModuleId.STOPWATCH_HUD.ordinal()];
+    public static final ModuleSettings resourcePackHud = ALL_SETTINGS[ModuleId.RESOURCE_PACK_HUD.ordinal()];
     public static final ModuleSettings chunkHud   = ALL_SETTINGS[ModuleId.CHUNK_HUD.ordinal()];
     public static final ModuleSettings potionAlert = ALL_SETTINGS[ModuleId.POTION_ALERT.ordinal()];
 
@@ -241,6 +264,7 @@ public class VisualConfig {
     public static boolean armorShowExact       = false;
     public static boolean scoreboardHideNumbers = true;
     public static boolean potionsAlwaysShow    = false;
+    public static boolean potionsShowBars      = true;
     public static boolean targetShowHpNumbers  = true;
     public static boolean targetAlwaysInChat   = true;
 
@@ -296,6 +320,9 @@ public class VisualConfig {
     public static int aura3dColorIndex         = 0; // 0..6
     public static int hitbox3dColorIndex       = 0; // 0..6
     public static int customFovPreset          = 1; // 0:0, 1:+10, 2:+20, 3:-10, 4:-15
+    public static int graffitiStyle            = 0; // 0:KRYTIC, 1:GG, 2:⚡, 3:★
+    public static int buildingRadiusPreset     = 1; // 0:6, 1:10, 2:16, 3:24
+    public static int capeColorIndex           = 0; // 0..6
     public static boolean noRenderVignette     = true;
     public static boolean noRenderPumpkin      = true;
     public static boolean noRenderPortal       = true;
@@ -779,6 +806,28 @@ public class VisualConfig {
         };
     }
 
+    public static String getGraffitiLabel() {
+        return switch (clampInt(graffitiStyle, 0, 3)) {
+            case 1 -> "GG WP";
+            case 2 -> "Молния ⚡";
+            case 3 -> "Звезда ★";
+            default -> "KRYTIC";
+        };
+    }
+
+    public static float getBuildingRadius() {
+        return switch (clampInt(buildingRadiusPreset, 0, 3)) {
+            case 0 -> 6f;
+            case 2 -> 16f;
+            case 3 -> 24f;
+            default -> 10f;
+        };
+    }
+
+    public static String getBuildingRadiusLabel() {
+        return Math.round(getBuildingRadius()) + " бл.";
+    }
+
     public static String getProfileName() {
         return PROFILE_NAMES[clampInt(activeProfileIndex, 0, 2)];
     }
@@ -910,6 +959,10 @@ public class VisualConfig {
             aura3dColorIndex        = clampInt(parseInt(props.getProperty("vis.aura3dColorIndex"), 0), 0, 6);
             hitbox3dColorIndex      = clampInt(parseInt(props.getProperty("vis.hitbox3dColorIndex"), 0), 0, 6);
             customFovPreset         = clampInt(parseInt(props.getProperty("vis.customFovPreset"), 1), 0, 4);
+            graffitiStyle           = clampInt(parseInt(props.getProperty("vis.graffitiStyle"), 0), 0, 3);
+            buildingRadiusPreset    = clampInt(parseInt(props.getProperty("vis.buildingRadiusPreset"), 1), 0, 3);
+            capeColorIndex          = clampInt(parseInt(props.getProperty("vis.capeColorIndex"), 0), 0, 6);
+            potionsShowBars         = readBool(props, "settings.potionsShowBars", true);
             noRenderVignette        = readBool(props, "vis.noRenderVignette", true);
             noRenderPumpkin         = readBool(props, "vis.noRenderPumpkin", true);
             noRenderPortal          = readBool(props, "vis.noRenderPortal", true);
@@ -954,6 +1007,7 @@ public class VisualConfig {
         props.setProperty("settings.armorShowExact", String.valueOf(armorShowExact));
         props.setProperty("settings.scoreboardHideNumbers", String.valueOf(scoreboardHideNumbers));
         props.setProperty("settings.potionsAlwaysShow", String.valueOf(potionsAlwaysShow));
+        props.setProperty("settings.potionsShowBars", String.valueOf(potionsShowBars));
         props.setProperty("settings.targetShowHpNumbers", String.valueOf(targetShowHpNumbers));
         props.setProperty("settings.targetAlwaysInChat", String.valueOf(targetAlwaysInChat));
 
@@ -1004,6 +1058,9 @@ public class VisualConfig {
         props.setProperty("vis.aura3dColorIndex", String.valueOf(aura3dColorIndex));
         props.setProperty("vis.hitbox3dColorIndex", String.valueOf(hitbox3dColorIndex));
         props.setProperty("vis.customFovPreset", String.valueOf(customFovPreset));
+        props.setProperty("vis.graffitiStyle", String.valueOf(graffitiStyle));
+        props.setProperty("vis.buildingRadiusPreset", String.valueOf(buildingRadiusPreset));
+        props.setProperty("vis.capeColorIndex", String.valueOf(capeColorIndex));
         props.setProperty("vis.noRenderVignette", String.valueOf(noRenderVignette));
         props.setProperty("vis.noRenderPumpkin", String.valueOf(noRenderPumpkin));
         props.setProperty("vis.noRenderPortal", String.valueOf(noRenderPortal));

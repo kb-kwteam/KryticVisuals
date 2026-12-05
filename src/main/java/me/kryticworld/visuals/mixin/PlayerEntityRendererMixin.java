@@ -19,10 +19,19 @@ public class PlayerEntityRendererMixin {
     @Inject(method = "updateRenderState(Lnet/minecraft/entity/PlayerLikeEntity;Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;F)V",
             at = @At("TAIL"))
     private void krytic$nametagsPro(PlayerLikeEntity entity, PlayerEntityRenderState state, float tickDelta, CallbackInfo ci) {
-        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.NAMETAGS)) return;
         if (!(entity instanceof AbstractClientPlayerEntity player) || state.displayName == null) return;
-
         MinecraftClient client = MinecraftClient.getInstance();
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.STREAMER_MODE)) {
+            state.displayName = Text.literal(me.kryticworld.visuals.VisualState.maskName(player.getName().getString(), client)).formatted(Formatting.GRAY);
+        }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.TIER_TEAM_TAG)) {
+            state.displayName = Text.literal("[KW] ").formatted(Formatting.AQUA).append(state.displayName);
+        }
+
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.NAMETAGS)) return;
+
         int ping = 0;
         if (client.getNetworkHandler() != null) {
             PlayerListEntry entry = client.getNetworkHandler().getPlayerListEntry(player.getUuid());

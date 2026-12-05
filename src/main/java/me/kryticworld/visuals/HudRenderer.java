@@ -10,14 +10,24 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.component.type.ItemEnchantmentsComponent;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffectUtil;
 import net.minecraft.entity.player.ItemCooldownManager;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.resource.ResourcePackProfile;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.ScoreboardDisplaySlot;
 import net.minecraft.scoreboard.ScoreboardEntry;
@@ -110,6 +120,11 @@ public class HudRenderer {
         if (VisualConfig.fallAlert.enabled)  renderFallAlert(context, client);
         if (VisualConfig.fireworkAlert.enabled) renderFireworkAlert(context, client);
         if (VisualConfig.hungerAlert.enabled)renderHungerAlert(context, client);
+        if (VisualConfig.mousestrokes.enabled) renderMousestrokes(context, client);
+        if (VisualConfig.saturationHud.enabled) renderSaturationHud(context, client);
+        if (VisualConfig.armorProtection.enabled) renderArmorProtection(context, client);
+        if (VisualConfig.stopwatchHud.enabled) renderStopwatchHud(context, client);
+        if (VisualConfig.resourcePackHud.enabled) renderResourcePackHud(context, client);
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.HITMARKER)) renderHitmarker(context);
 
         if (client.currentScreen instanceof ChatScreen) {
@@ -219,8 +234,9 @@ public class HudRenderer {
             case POTIONS -> {
                 Collection<StatusEffectInstance> effects = client.player.getStatusEffects();
                 int count = effects.isEmpty() ? 1 : effects.size();
+                int rowH = VisualConfig.potionsShowBars ? 14 : 12;
                 baseW = 112;
-                baseH = 16 + count * 12;
+                baseH = 16 + count * rowH;
             }
             case TARGET_HUD -> {
                 baseW = 136;
@@ -340,6 +356,26 @@ public class HudRenderer {
             case OFFHAND_HUD -> {
                 baseW = 36;
                 baseH = 22;
+            }
+            case MOUSESTROKES -> {
+                baseW = 52;
+                baseH = 52;
+            }
+            case SATURATION_HUD -> {
+                baseW = hudWidth(formatSaturationText(client)) + 16;
+                baseH = 18;
+            }
+            case ARMOR_PROTECTION -> {
+                baseW = hudWidth(formatArmorProtectionText(client)) + 16;
+                baseH = 18;
+            }
+            case STOPWATCH_HUD -> {
+                baseW = 15 + hudWidth("Секундомер: " + VisualState.getStopwatchFormatted()) + 10;
+                baseH = 18;
+            }
+            case RESOURCE_PACK_HUD -> {
+                baseW = hudWidth(getActivePackName(client)) + 16;
+                baseH = 18;
             }
             default -> {
                 baseW = 0; baseH = 0;
@@ -566,8 +602,9 @@ public class HudRenderer {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.POTIONS, client);
         float scale = VisualConfig.potions.getScale();
         int count = effects.isEmpty() ? 1 : effects.size();
+        int rowH = VisualConfig.potionsShowBars ? 14 : 12;
         int baseW = 112;
-        int baseH = 16 + count * 12;
+        int baseH = 16 + count * rowH;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
@@ -582,6 +619,11 @@ public class HudRenderer {
         } else {
             float tickRate = client.world != null ? client.world.getTickManager().getTickRate() : 20.0f;
             for (StatusEffectInstance eff : effects) {
+                String effKey = eff.getEffectType().getIdAsString();
+                int ticks = eff.getDuration();
+                VisualState.recordPotionMax(effKey, ticks);
+                int maxTicks = VisualState.getPotionMax(effKey, ticks);
+
                 String dur = StatusEffectUtil.getDurationText(eff, 1.0f, tickRate).getString();
                 float durW = hudWidthF(" " + dur);
                 String name = SmoothFontRenderer.trimToWidth(
@@ -590,7 +632,15 @@ public class HudRenderer {
                         SmoothFontRenderer.SIZE_REGULAR
                 );
                 drawHudText(context, name + " " + dur, 6, y, TEXT_WHITE);
-                y += 12;
+                if (VisualConfig.potionsShowBars) {
+                    float frac = eff.isInfinite() ? 1.0f
+                            : (maxTicks > 0 ? Math.max(0f, Math.min(1f, (float) ticks / (float) maxTicks)) : 1.0f);
+                    drawRoundedRect(context, 6, y + 10, baseW - 12, 2, 1, 0x26FFFFFF);
+                    int barW = Math.max(2, Math.round((baseW - 12) * frac));
+                    int barColor = 0xFF000000 | (eff.getEffectType().value().getColor() & 0x00FFFFFF);
+                    drawRoundedRect(context, 6, y + 10, barW, 2, 1, barColor);
+                }
+                y += rowH;
             }
         }
 
@@ -1745,6 +1795,156 @@ public class HudRenderer {
         drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA78350F);
         drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
         drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        context.getMatrices().popMatrix();
+    }
+
+    // ─── Mousestrokes, Saturation, Armor Protection, Stopwatch, Pack HUD ──
+
+    private static void renderMousestrokes(DrawContext context, MinecraftClient client) {
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.MOUSESTROKES, client);
+        float scale = VisualConfig.mousestrokes.getScale();
+        int baseW = 52, baseH = 52;
+        int accent = VisualConfig.getAccentColor() & 0x00FFFFFF;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+
+        // Crosshair axes
+        context.fill(8, 24, baseW - 8, 25, 0x1EFFFFFF);
+        context.fill(26, 7, 27, baseH - 11, 0x1EFFFFFF);
+
+        // Smooth mouse velocity dot
+        int cx = 26 + Math.round(VisualState.getMouseDotX() * 15.0f);
+        int cy = 24 + Math.round(VisualState.getMouseDotY() * 14.0f);
+        drawRoundedRect(context, cx - 4, cy - 4, 8, 8, 4, (0x45 << 24) | accent);
+        drawRoundedRect(context, cx - 2, cy - 2, 4, 4, 2, 0xFF000000 | accent);
+
+        // LMB / RMB mini bars at bottom
+        boolean lmb = client.options.attackKey.isPressed();
+        boolean rmb = client.options.useKey.isPressed();
+        drawRoundedRect(context, 6, 44, 18, 4, 2, lmb ? (0xDD << 24) | accent : 0x26FFFFFF);
+        drawRoundedRect(context, 28, 44, 18, 4, 2, rmb ? (0xDD << 24) | accent : 0x26FFFFFF);
+
+        context.getMatrices().popMatrix();
+    }
+
+    private static String formatSaturationText(MinecraftClient client) {
+        int food = client.player.getHungerManager().getFoodLevel();
+        float sat = client.player.getHungerManager().getSaturationLevel();
+        FoodComponent fc = client.player.getMainHandStack().get(DataComponentTypes.FOOD);
+        if (fc == null) fc = client.player.getOffHandStack().get(DataComponentTypes.FOOD);
+        if (fc != null) {
+            return String.format("Еда: %d | Сат: %.1f (+%d/+%.1f)", food, sat, fc.nutrition(), fc.saturation());
+        }
+        return String.format("Еда: %d/20 | Сат: %.1f", food, sat);
+    }
+
+    private static void renderSaturationHud(DrawContext context, MinecraftClient client) {
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.SATURATION_HUD, client);
+        float scale = VisualConfig.saturationHud.getScale();
+        String txt = formatSaturationText(client);
+        int baseW = hudWidth(txt) + 16;
+        int baseH = 18;
+        boolean previewFood = client.player.getMainHandStack().contains(DataComponentTypes.FOOD)
+                || client.player.getOffHandStack().contains(DataComponentTypes.FOOD);
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawHudTextCentered(context, txt, 8, 0, baseH, previewFood ? 0xFFFDE68A : TEXT_WHITE);
+        context.getMatrices().popMatrix();
+    }
+
+    private static String formatArmorProtectionText(MinecraftClient client) {
+        double armor = client.player.getAttributeValue(EntityAttributes.ARMOR);
+        double toughness = client.player.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+        float refDmg = 8.0f;
+        double effArmor = Math.max(armor / 5.0, armor - refDmg / (2.0 + toughness / 4.0));
+        double armorRed = Math.min(20.0, Math.max(0.0, effArmor)) / 25.0;
+
+        int epf = 0;
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack st = client.player.getEquippedStack(slot);
+            if (st.isEmpty()) continue;
+            ItemEnchantmentsComponent ench = EnchantmentHelper.getEnchantments(st);
+            for (Object2IntMap.Entry<RegistryEntry<Enchantment>> entry : ench.getEnchantmentEntries()) {
+                if (entry.getKey().matchesKey(Enchantments.PROTECTION)) {
+                    epf += entry.getIntValue();
+                }
+            }
+        }
+        epf = Math.min(20, epf);
+        double protRed = epf / 25.0;
+        double totalRed = 1.0 - (1.0 - armorRed) * (1.0 - protRed);
+        int pct = (int) Math.round(totalRed * 100.0);
+        return "Защита: " + pct + "% (EPF " + epf + ")";
+    }
+
+    private static void renderArmorProtection(DrawContext context, MinecraftClient client) {
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.ARMOR_PROTECTION, client);
+        float scale = VisualConfig.armorProtection.getScale();
+        String txt = formatArmorProtectionText(client);
+        int baseW = hudWidth(txt) + 16;
+        int baseH = 18;
+        int col = client.player.getAttributeValue(EntityAttributes.ARMOR) >= 16.0 ? 0xFF67E8F9 : TEXT_WHITE;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawHudTextCentered(context, txt, 8, 0, baseH, col);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderStopwatchHud(DrawContext context, MinecraftClient client) {
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.STOPWATCH_HUD, client);
+        float scale = VisualConfig.stopwatchHud.getScale();
+        String txt = "Секундомер: " + VisualState.getStopwatchFormatted();
+        int baseW = 15 + hudWidth(txt) + 10;
+        int baseH = 18;
+        int dotCol = VisualState.isStopwatchRunning() ? TEXT_GREEN : (0xFF000000 | (VisualConfig.getAccentColor() & 0x00FFFFFF));
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawRoundedRect(context, 7, 7, 4, 4, 2, dotCol);
+        drawHudTextCentered(context, txt, 15, 0, baseH, TEXT_WHITE);
+        context.getMatrices().popMatrix();
+    }
+
+    private static String getActivePackName(MinecraftClient client) {
+        List<ResourcePackProfile> packs = new ArrayList<>(client.getResourcePackManager().getEnabledProfiles());
+        String chosen = null;
+        for (int i = packs.size() - 1; i >= 0; i--) {
+            ResourcePackProfile p = packs.get(i);
+            String id = p.getId();
+            if ("vanilla".equals(id) || "fabric".equals(id) || "programmer_art".equals(id) || "high_contrast".equals(id)) {
+                continue;
+            }
+            chosen = p.getDisplayName().getString().replaceAll("§.", "");
+            break;
+        }
+        if (chosen == null || chosen.isBlank()) chosen = "Default";
+        if (chosen.length() > 22) chosen = chosen.substring(0, 20) + "..";
+        return "Пак: " + chosen;
+    }
+
+    private static void renderResourcePackHud(DrawContext context, MinecraftClient client) {
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.RESOURCE_PACK_HUD, client);
+        float scale = VisualConfig.resourcePackHud.getScale();
+        String txt = getActivePackName(client);
+        int baseW = hudWidth(txt) + 16;
+        int baseH = 18;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawHudTextCentered(context, txt, 8, 0, baseH, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 

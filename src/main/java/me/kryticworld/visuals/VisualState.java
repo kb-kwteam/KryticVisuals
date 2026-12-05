@@ -225,6 +225,7 @@ public class VisualState {
         }
         updatePickupLogger(client, nowMs);
         updateCooldownAlerts(client);
+        updateEnvironmentAndMotion(client, nowMs);
     }
 
     public static String getSessionDurationFormatted() {
@@ -946,5 +947,213 @@ public class VisualState {
             }
         }
         return true;
+    }
+
+    // ─── Sway, Mouse, Camera Roll, Leaves, MicroParticles, Audio, Extras ──
+    private static float lastYaw = Float.NaN, lastPitch = Float.NaN;
+    private static float itemSwayX = 0f, itemSwayY = 0f;
+    private static float mouseDotX = 0f, mouseDotY = 0f;
+    private static float cameraRollDeg = 0f;
+    private static boolean prevEnvOnGround = true;
+    private static float prevEnvFallDist = 0f;
+    private static long lastHeartbeatMs = 0L, lastHungerCueMs = 0L;
+    private static int envTickCounter = 0;
+
+    private static boolean stopwatchRunning = false;
+    private static long stopwatchAccumMs = 0L;
+    private static long stopwatchStartMs = 0L;
+
+    public record GraffitiSpot(double x, double y, double z, String text, int color, long expireMs) {}
+    private static final Deque<GraffitiSpot> graffitis = new ArrayDeque<>();
+    private static net.minecraft.util.math.BlockPos buildingCenter = null;
+    private static final Map<String, Integer> potionMaxTicks = new HashMap<>();
+
+    public static float getItemSwayX() { return itemSwayX; }
+    public static float getItemSwayY() { return itemSwayY; }
+    public static float getMouseDotX() { return mouseDotX; }
+    public static float getMouseDotY() { return mouseDotY; }
+    public static float getCameraRollDeg() { return cameraRollDeg; }
+
+    public static void recordPotionMax(String id, int ticks) {
+        if (id == null || ticks <= 0) return;
+        potionMaxTicks.merge(id, ticks, Math::max);
+    }
+
+    public static int getPotionMax(String id, int curTicks) {
+        return Math.max(curTicks, potionMaxTicks.getOrDefault(id, curTicks));
+    }
+
+    public static void toggleStopwatch() {
+        long now = System.currentTimeMillis();
+        if (stopwatchRunning) {
+            stopwatchAccumMs += Math.max(0L, now - stopwatchStartMs);
+            stopwatchRunning = false;
+        } else {
+            stopwatchStartMs = now;
+            stopwatchRunning = true;
+        }
+    }
+
+    public static void resetStopwatch() {
+        stopwatchRunning = false;
+        stopwatchAccumMs = 0L;
+    }
+
+    public static boolean isStopwatchRunning() { return stopwatchRunning; }
+
+    public static String getStopwatchFormatted() {
+        long total = stopwatchAccumMs + (stopwatchRunning ? Math.max(0L, System.currentTimeMillis() - stopwatchStartMs) : 0L);
+        long tenths = (total / 100L) % 10L;
+        long sec = (total / 1000L) % 60L;
+        long min = total / 60000L;
+        return String.format("%02d:%02d.%d", min, sec, tenths);
+    }
+
+    public static void placeGraffiti() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.player == null || mc.world == null) return;
+        double x, y, z;
+        if (mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
+                && bhr.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+            var pos = bhr.getBlockPos().offset(bhr.getSide());
+            x = pos.getX() + 0.5;
+            y = pos.getY() + 0.55;
+            z = pos.getZ() + 0.5;
+        } else {
+            var look = mc.player.getRotationVector();
+            x = mc.player.getX() + look.x * 2.5;
+            y = mc.player.getY() + 1.4 + look.y * 1.5;
+            z = mc.player.getZ() + look.z * 2.5;
+        }
+        String label = VisualConfig.getGraffitiLabel();
+        int col = VisualConfig.getAccentColor();
+        graffitis.addLast(new GraffitiSpot(x, y, z, label, col, System.currentTimeMillis() + 15000L));
+        while (graffitis.size() > 8) graffitis.pollFirst();
+        showToast("Граффити: " + label);
+    }
+
+    public static Deque<GraffitiSpot> getGraffitis() {
+        long now = System.currentTimeMillis();
+        while (!graffitis.isEmpty() && now > graffitis.peekFirst().expireMs()) graffitis.pollFirst();
+        return graffitis;
+    }
+
+    public static void setBuildingCenterToPlayer() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null) {
+            buildingCenter = mc.player.getBlockPos();
+            showToast("Центр сферы: " + buildingCenter.getX() + ", " + buildingCenter.getY() + ", " + buildingCenter.getZ());
+        }
+    }
+
+    public static void clearBuildingCenter() {
+        buildingCenter = null;
+        showToast("Сфера стройки сброшена");
+    }
+
+    public static net.minecraft.util.math.BlockPos getBuildingCenter() {
+        return buildingCenter;
+    }
+
+    private static void updateEnvironmentAndMotion(MinecraftClient client, long nowMs) {
+        if (client.player == null || client.world == null) return;
+        envTickCounter++;
+
+        // 1. Item Sway & Mousestrokes from head rotation delta
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
+        if (Float.isNaN(lastYaw)) {
+            lastYaw = yaw;
+            lastPitch = pitch;
+        }
+        float dYaw = net.minecraft.util.math.MathHelper.wrapDegrees(yaw - lastYaw);
+        float dPitch = pitch - lastPitch;
+        lastYaw = yaw;
+        lastPitch = pitch;
+
+        float targetSwayX = Math.max(-0.08f, Math.min(0.08f, -dYaw * 0.0022f));
+        float targetSwayY = Math.max(-0.06f, Math.min(0.06f, -dPitch * 0.0022f));
+        itemSwayX += (targetSwayX - itemSwayX) * 0.25f;
+        itemSwayY += (targetSwayY - itemSwayY) * 0.25f;
+
+        float targetDotX = Math.max(-1f, Math.min(1f, dYaw / 14.0f));
+        float targetDotY = Math.max(-1f, Math.min(1f, dPitch / 12.0f));
+        mouseDotX += (targetDotX - mouseDotX) * 0.35f;
+        mouseDotY += (targetDotY - mouseDotY) * 0.35f;
+
+        // 2. Camera Overhaul strafe roll
+        float strafe = 0f;
+        if (client.options.leftKey.isPressed()) strafe -= 1f;
+        if (client.options.rightKey.isPressed()) strafe += 1f;
+        float targetRoll = strafe * 1.65f + Math.max(-1.2f, Math.min(1.2f, dYaw * 0.10f));
+        cameraRollDeg += (targetRoll - cameraRollDeg) * 0.22f;
+
+        // 3. Falling Leaves & Landing Dust
+        boolean onGround = client.player.isOnGround();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.FALLING_LEAVES)) {
+            if (!prevEnvOnGround && onGround && prevEnvFallDist > 2.2f) {
+                for (int i = 0; i < 8; i++) {
+                    double ang = (i * Math.PI * 0.25);
+                    client.world.addParticleClient(net.minecraft.particle.ParticleTypes.CLOUD,
+                            client.player.getX(), client.player.getY() + 0.05, client.player.getZ(),
+                            Math.cos(ang) * 0.08, 0.02, Math.sin(ang) * 0.08);
+                }
+            }
+            if (envTickCounter % 3 == 0) {
+                var bp = client.player.getBlockPos().add(
+                        (int) ((Math.random() - 0.5) * 12),
+                        2 + (int) (Math.random() * 6),
+                        (int) ((Math.random() - 0.5) * 12)
+                );
+                var st = client.world.getBlockState(bp);
+                if (st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES) && client.world.getBlockState(bp.down()).isAir()) {
+                    var leafEffect = st.isOf(net.minecraft.block.Blocks.CHERRY_LEAVES)
+                            ? net.minecraft.particle.ParticleTypes.CHERRY_LEAVES
+                            : net.minecraft.particle.ParticleTypes.PALE_OAK_LEAVES;
+                    client.world.addParticleClient(leafEffect,
+                            bp.getX() + Math.random(), bp.getY() - 0.1, bp.getZ() + Math.random(),
+                            0.0, -0.02, 0.0);
+                }
+            }
+        }
+        prevEnvOnGround = onGround;
+        prevEnvFallDist = (float) client.player.fallDistance;
+
+        // 4. Subtle World Micro-Particles (lanterns, campfires, amethyst ambiance)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.SUBTLE_PARTICLES) && envTickCounter % 5 == 0) {
+            for (int k = 0; k < 2; k++) {
+                var bp = client.player.getBlockPos().add(
+                        (int) ((Math.random() - 0.5) * 10),
+                        (int) ((Math.random() - 0.5) * 5),
+                        (int) ((Math.random() - 0.5) * 10)
+                );
+                var st = client.world.getBlockState(bp);
+                if (st.isOf(net.minecraft.block.Blocks.CAMPFIRE) || st.isOf(net.minecraft.block.Blocks.SOUL_CAMPFIRE)
+                        || st.isOf(net.minecraft.block.Blocks.TORCH) || st.isOf(net.minecraft.block.Blocks.WALL_TORCH)) {
+                    client.world.addParticleClient(net.minecraft.particle.ParticleTypes.SMALL_FLAME,
+                            bp.getX() + 0.5 + (Math.random() - 0.5) * 0.25,
+                            bp.getY() + 0.65,
+                            bp.getZ() + 0.5 + (Math.random() - 0.5) * 0.25,
+                            (Math.random() - 0.5) * 0.02, 0.04, (Math.random() - 0.5) * 0.02);
+                } else if (st.isOf(net.minecraft.block.Blocks.LANTERN) || st.isOf(net.minecraft.block.Blocks.SOUL_LANTERN)
+                        || st.isOf(net.minecraft.block.Blocks.AMETHYST_CLUSTER)) {
+                    client.world.addParticleClient(net.minecraft.particle.ParticleTypes.END_ROD,
+                            bp.getX() + 0.2 + Math.random() * 0.6, bp.getY() + 0.2 + Math.random() * 0.6, bp.getZ() + 0.2 + Math.random() * 0.6,
+                            0.0, 0.015, 0.0);
+                }
+            }
+        }
+
+        // 5. Low-HP Heartbeat & Hunger Audio Cues
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.LOW_HP_HEARTBEAT)) {
+            if (client.player.getHealth() <= 6.0f && client.player.isAlive() && nowMs - lastHeartbeatMs > 850L) {
+                lastHeartbeatMs = nowMs;
+                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASEDRUM.value(), 0.55f, 0.65f);
+            }
+            if (client.player.getHungerManager().getFoodLevel() <= 4 && nowMs - lastHungerCueMs > 4500L) {
+                lastHungerCueMs = nowMs;
+                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.4f, 0.55f);
+            }
+        }
     }
 }

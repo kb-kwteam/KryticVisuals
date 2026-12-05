@@ -27,6 +27,10 @@ public class HeldItemRendererMixin {
                                                MatrixStack matrices, OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
         if (item.isOf(Items.FILLED_MAP)) return;
 
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.ITEM_SWAY)) {
+            matrices.translate(me.kryticworld.visuals.VisualState.getItemSwayX(), me.kryticworld.visuals.VisualState.getItemSwayY(), 0.0f);
+        }
+
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.VIEWMODEL)) {
             float sign = (hand == Hand.MAIN_HAND) ? 1.0f : -1.0f;
             matrices.translate(

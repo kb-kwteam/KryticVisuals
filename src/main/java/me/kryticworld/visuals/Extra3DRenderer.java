@@ -275,6 +275,170 @@ public class Extra3DRenderer {
                 matrices.pop();
             }
         }
+
+        // 8. Glowing Loot Aura 3D (strictly line-of-sight, no X-Ray)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.GLOWING_LOOT) && client.world != null && client.player != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                for (Entity ent : client.world.getEntities()) {
+                    if (!(ent instanceof net.minecraft.entity.ItemEntity)) continue;
+                    if (ent.squaredDistanceTo(client.player) > 576.0) continue; // 24 blocks
+                    if (!client.player.canSee(ent)) continue;
+                    float ix = (float) ent.getX();
+                    float iy = (float) ent.getY() + 0.04f;
+                    float iz = (float) ent.getZ();
+                    float pulse = 0.28f + (float) Math.sin(now * 0.005 + ent.getId()) * 0.05f;
+                    KillEffectRenderer.drawSoftRing3D(vc, entry, ix, iy, iz, pulse * 0.45f, pulse, ar, ag, ab, 185, 20);
+                }
+            });
+            matrices.pop();
+        }
+
+        // 9. Chunk Borders 3D
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHUNK_BORDERS_3D) && client.player != null) {
+            int cx0 = (client.player.getBlockX() >> 4) << 4;
+            int cz0 = (client.player.getBlockZ() >> 4) << 4;
+            int cx1 = cx0 + 16, cz1 = cz0 + 16;
+            float yBot = Math.max(client.world != null ? client.world.getBottomY() : -64, (float) client.player.getY() - 16f);
+            float yTop = (float) client.player.getY() + 24f;
+            float t = 0.018f;
+
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                drawEdge(vc, entry, cx0, yBot, cz0, cx0, yTop, cz0, t, 56, 189, 248, 200);
+                drawEdge(vc, entry, cx1, yBot, cz0, cx1, yTop, cz0, t, 56, 189, 248, 200);
+                drawEdge(vc, entry, cx1, yBot, cz1, cx1, yTop, cz1, t, 56, 189, 248, 200);
+                drawEdge(vc, entry, cx0, yBot, cz1, cx0, yTop, cz1, t, 56, 189, 248, 200);
+                for (int hy = (int) Math.floor(client.player.getY() / 4.0) * 4 - 8; hy <= client.player.getBlockY() + 12; hy += 4) {
+                    drawEdge(vc, entry, cx0, hy, cz0, cx1, hy, cz0, t * 0.7f, 251, 191, 36, 130);
+                    drawEdge(vc, entry, cx1, hy, cz0, cx1, hy, cz1, t * 0.7f, 251, 191, 36, 130);
+                    drawEdge(vc, entry, cx1, hy, cz1, cx0, hy, cz1, t * 0.7f, 251, 191, 36, 130);
+                    drawEdge(vc, entry, cx0, hy, cz1, cx0, hy, cz0, t * 0.7f, 251, 191, 36, 130);
+                }
+            });
+            matrices.pop();
+        }
+
+        // 10. Light Level 3D Overlay
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.LIGHT_OVERLAY) && client.world != null && client.player != null) {
+            var pPos = client.player.getBlockPos();
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                for (int dx = -6; dx <= 6; dx++) {
+                    for (int dz = -6; dz <= 6; dz++) {
+                        for (int dy = -2; dy <= 2; dy++) {
+                            var bp = pPos.add(dx, dy, dz);
+                            var below = bp.down();
+                            if (client.world.getBlockState(bp).isAir()
+                                    && client.world.getBlockState(below).isSolidBlock(client.world, below)) {
+                                int blockLight = client.world.getLightLevel(net.minecraft.world.LightType.BLOCK, bp);
+                                if (blockLight == 0) {
+                                    float bx = bp.getX() + 0.5f, by = bp.getY() + 0.025f, bz = bp.getZ() + 0.5f;
+                                    KillEffectRenderer.drawQuad(vc, entry,
+                                            bx - 0.16f, by, bz - 0.16f,
+                                            bx - 0.16f, by, bz + 0.16f,
+                                            bx + 0.16f, by, bz + 0.16f,
+                                            bx + 0.16f, by, bz - 0.16f,
+                                            239, 68, 68, 170);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            matrices.pop();
+        }
+
+        // 11. 3D Graffiti / Hologram Badges
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.GRAFFITI_3D)) {
+            var list = VisualState.getGraffitis();
+            if (!list.isEmpty()) {
+                for (VisualState.GraffitiSpot gs : list) {
+                    float gx = (float) (gs.x() - camPos.x);
+                    float gy = (float) (gs.y() - camPos.y);
+                    float gz = (float) (gs.z() - camPos.z);
+                    int r = (gs.color() >> 16) & 0xFF, g = (gs.color() >> 8) & 0xFF, b = gs.color() & 0xFF;
+
+                    KillEffectRenderer.drawBillboard(context, matrices, glowTex, camRot, gx, gy, gz, 0.95f, r, g, b, 130);
+
+                    matrices.push();
+                    matrices.translate(gx, gy, gz);
+                    matrices.multiply(camRot);
+                    matrices.scale(0.025f, -0.025f, 0.025f);
+                    int tw = client.textRenderer.getWidth(gs.text());
+                    client.textRenderer.draw(
+                            gs.text(), -tw * 0.5f, -4f, (0xFF << 24) | (gs.color() & 0x00FFFFFF), true,
+                            matrices.peek().getPositionMatrix(), context.consumers(),
+                            net.minecraft.client.font.TextRenderer.TextLayerType.SEE_THROUGH,
+                            0x88090D16, net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE
+                    );
+                    matrices.pop();
+                }
+            }
+        }
+
+        // 12. 3D Building Shapes Guide
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.BUILDING_SHAPES) && VisualState.getBuildingCenter() != null) {
+            var c = VisualState.getBuildingCenter();
+            float rad = VisualConfig.getBuildingRadius();
+            float bx = (float) (c.getX() + 0.5 - camPos.x);
+            float by = (float) (c.getY() + 0.05 - camPos.y);
+            float bz = (float) (c.getZ() + 0.5 - camPos.z);
+
+            matrices.push();
+            matrices.translate(bx, by, bz);
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                KillEffectRenderer.drawSoftRing3D(vc, entry, 0f, 0f, 0f, rad - 0.12f, rad + 0.12f, 56, 189, 248, 200, 56);
+            });
+            matrices.multiply(new Quaternionf().rotateX((float) (Math.PI * 0.5)));
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                KillEffectRenderer.drawSoftRing3D(vc, entry, 0f, 0f, 0f, rad - 0.08f, rad + 0.08f, 56, 189, 248, 130, 48);
+            });
+            matrices.pop();
+        }
+
+        // 13. Wavey 3D Cape (3rd person flowing segmented cape)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.WAVEY_CAPES) && !client.options.getPerspective().isFirstPerson() && client.player != null) {
+            float px = (float) (client.player.getX() - camPos.x);
+            float py = (float) (client.player.getY() - camPos.y);
+            float pz = (float) (client.player.getZ() - camPos.z);
+            float bodyYaw = (float) -Math.toRadians(client.player.bodyYaw);
+            double speed = Math.hypot(client.player.getVelocity().x, client.player.getVelocity().z);
+            float swingTilt = (float) Math.min(0.65, speed * 2.2) + 0.10f;
+            int cRgb = VisualConfig.getExtraColorRgb(VisualConfig.capeColorIndex, 0f);
+            int cr = (cRgb >> 16) & 0xFF, cg = (cRgb >> 8) & 0xFF, cb = cRgb & 0xFF;
+
+            matrices.push();
+            matrices.translate(px, py + (client.player.isSneaking() ? 1.15f : 1.38f), pz);
+            matrices.multiply(new Quaternionf().rotateY(bodyYaw));
+            context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                int segs = 6;
+                float prevY = 0f, prevZ = -0.14f;
+                float halfW = 0.28f;
+                for (int s = 1; s <= segs; s++) {
+                    float f = s / (float) segs;
+                    float wave = (float) Math.sin(now * 0.008 - s * 0.7) * (0.04f + (float) speed * 0.25f);
+                    float nextY = -f * 0.92f;
+                    float nextZ = -0.14f - f * swingTilt + wave;
+                    int shade = Math.round(255 * (0.75f + 0.25f * (1f - f)));
+                    int sr = Math.min(255, (cr * shade) / 255);
+                    int sg = Math.min(255, (cg * shade) / 255);
+                    int sb = Math.min(255, (cb * shade) / 255);
+                    KillEffectRenderer.drawQuad(vc, entry,
+                            -halfW, prevY, prevZ,
+                            halfW, prevY, prevZ,
+                            halfW, nextY, nextZ,
+                            -halfW, nextY, nextZ,
+                            sr, sg, sb, 235);
+                    prevY = nextY;
+                    prevZ = nextZ;
+                }
+            });
+            matrices.pop();
+        }
     }
 
     private static void drawEdge(net.minecraft.client.render.VertexConsumer vc, MatrixStack.Entry entry,

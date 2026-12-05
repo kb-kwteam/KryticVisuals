@@ -25,6 +25,13 @@ public class GameRendererMixin {
         }
     }
 
+    @Inject(method = "bobView", at = @At("TAIL"))
+    private void krytic$cameraOverhaulRoll(MatrixStack matrices, float tickProgress, CallbackInfo ci) {
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CAMERA_OVERHAUL)) {
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(VisualState.getCameraRollDeg()));
+        }
+    }
+
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void krytic$zoomFov(Camera camera, float tickProgress, boolean changingFov, CallbackInfoReturnable<Float> cir) {
         float base = cir.getReturnValue();
