@@ -1,0 +1,11 @@
+{
+  "category.kryticvisuals": "KryticVisuals",
+  "key.kryticvisuals.menu": "Открыть меню KryticVisuals",
+  "key.kryticvisuals.zoom": "Zoom (приближение)",
+  "key.kryticvisuals.profile": "Переключить профиль",
+  "key.kryticvisuals.freelook": "Freelook (обзор 360°)",
+  "key.kryticvisuals.media_prev": "Музыка: Предыдущий трек",
+  "key.kryticvisuals.media_play": "Музыка: Пауза / Старт",
+  "key.kryticvisuals.media_next": "Музыка: Следующий трек",
+  "key.kryticvisuals.toggle": "Вкл/Выкл KryticVisuals HUD"
+}

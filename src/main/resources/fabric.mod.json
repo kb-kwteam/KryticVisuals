@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "kryticvisuals",
+  "version": "${version}",
+  "name": "KryticVisuals",
+  "description": "Фирменный визуальный и HUD-мод для сервера KryticWorld 1.21.11.",
+  "authors": [
+    "KRYTIC223"
+  ],
+  "contact": {
+    "homepage": "https://kryticworld-team.vercel.app"
+  },
+  "license": "MIT",
+  "icon": "assets/kryticvisuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.kryticworld.visuals.KryticVisualsClient"
+    ]
+  },
+  "mixins": [
+    "kryticvisuals.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

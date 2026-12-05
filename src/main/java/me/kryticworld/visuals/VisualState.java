@@ -1,0 +1,738 @@
+package me.kryticworld.visuals;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.EntityHitResult;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+
+public class VisualState {
+    // ─── CPS Tracker ────────────────────────────────────────────────────
+    private static final Deque<Long> leftClicks = new ArrayDeque<>();
+    private static final Deque<Long> rightClicks = new ArrayDeque<>();
+
+    public static void recordClick(int button) {
+        long now = System.currentTimeMillis();
+        if (button == 0) leftClicks.addLast(now);
+        else if (button == 1) rightClicks.addLast(now);
+    }
+
+    public static int getLeftCps() {
+        return pruneAndCount(leftClicks);
+    }
+
+    public static int getRightCps() {
+        return pruneAndCount(rightClicks);
+    }
+
+    private static int pruneAndCount(Deque<Long> deque) {
+        long cutoff = System.currentTimeMillis() - 1000L;
+        while (!deque.isEmpty() && deque.peekFirst() < cutoff) {
+            deque.pollFirst();
+        }
+        return deque.size();
+    }
+
+    // ─── Target HUD Tracker ─────────────────────────────────────────────
+    private static WeakReference<LivingEntity> lastTarget = new WeakReference<>(null);
+    private static long lastHitTimeMs = 0L;
+
+    public static void setLastTarget(Entity target) {
+        if (target instanceof LivingEntity living) {
+            lastTarget = new WeakReference<>(living);
+            lastHitTimeMs = System.currentTimeMillis();
+        }
+    }
+
+    public static LivingEntity getActiveTarget(MinecraftClient client) {
+        if (client.crosshairTarget instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity living && living.isAlive()) {
+            lastTarget = new WeakReference<>(living);
+            lastHitTimeMs = System.currentTimeMillis();
+            return living;
+        }
+        LivingEntity prev = lastTarget.get();
+        if (prev != null && prev.isAlive() && !prev.isRemoved() && System.currentTimeMillis() - lastHitTimeMs <= 3500L) {
+            return prev;
+        }
+        if (client.currentScreen instanceof ChatScreen && VisualConfig.targetAlwaysInChat) {
+            return client.player;
+        }
+        return null;
+    }
+
+    // ─── TPS Tracker ────────────────────────────────────────────────────
+    private static long lastWorldTimeNanos = -1L;
+    private static long lastWorldTimeTicks = -1L;
+    private static double estimatedTps = 20.0;
+
+    public static void onWorldTimePacket(long worldTime) {
+        long now = System.nanoTime();
+        if (lastWorldTimeNanos > 0 && lastWorldTimeTicks >= 0) {
+            long dtNanos = now - lastWorldTimeNanos;
+            long dTicks = worldTime - lastWorldTimeTicks;
+            if (dtNanos > 150_000_000L && dTicks > 0 && dTicks < 200) {
+                double instantTps = Math.min(20.0, dTicks / (dtNanos / 1_000_000_000.0));
+                estimatedTps = estimatedTps * 0.65 + instantTps * 0.35;
+                lastWorldTimeNanos = now;
+                lastWorldTimeTicks = worldTime;
+                return;
+            }
+        }
+        lastWorldTimeNanos = now;
+        lastWorldTimeTicks = worldTime;
+    }
+
+    public static double getEstimatedTps() {
+        return Math.max(0.0, Math.min(20.0, estimatedTps));
+    }
+
+    // ─── Session Timer & Death Coords ───────────────────────────────────
+    private static long sessionStartMs = System.currentTimeMillis();
+    private static boolean wasDead = false;
+    private static boolean inWorld = false;
+
+    public static void onClientTick(MinecraftClient client) {
+        if (client.player == null || client.world == null) {
+            inWorld = false;
+            wasDead = false;
+            lastWorldTimeNanos = -1L;
+            return;
+        }
+        if (!inWorld) {
+            inWorld = true;
+            sessionStartMs = System.currentTimeMillis();
+            estimatedTps = 20.0;
+            comboCount = 0;
+            showToast("KryticVisuals • Профиль: " + VisualConfig.getProfileName());
+        }
+
+        // Reset combo if player takes damage or 5 seconds pass
+        if (client.player.hurtTime > 0 || (comboCount > 0 && System.currentTimeMillis() - lastComboHitMs > 5000L)) {
+            comboCount = 0;
+        }
+
+        // Death coords + Death Waypoint
+        boolean dead = client.player.isDead();
+        if (dead && !wasDead) {
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.DEATH_COORDS)) {
+                int x = (int) Math.floor(client.player.getX());
+                int y = (int) Math.floor(client.player.getY());
+                int z = (int) Math.floor(client.player.getZ());
+                String dim = client.world.getRegistryKey().getValue().getPath();
+                client.inGameHud.getChatHud().addMessage(Text.literal(
+                        "§6[KryticVisuals] §fКоординаты смерти: §e" + x + ", " + y + ", " + z + " §7(" + dim + ")"
+                ));
+            }
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.WAYPOINTS)) {
+                String dim = client.world.getRegistryKey().getValue().getPath();
+                waypoints.removeIf(w -> "Смерть".equals(w.name()));
+                waypoints.add(new Waypoint("Смерть", client.player.getX(), client.player.getY() + 1.0, client.player.getZ(), dim, 0xFFEF4444));
+            }
+            sessionDeaths++;
+        }
+        wasDead = dead;
+
+        // Auto Sprint (legit forward sprint)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_SPRINT)
+                && client.currentScreen == null
+                && client.options.forwardKey.isPressed()
+                && !client.player.isSneaking()
+                && !client.player.isUsingItem()
+                && !client.player.horizontalCollision) {
+            client.player.setSprinting(true);
+        }
+
+        // Trails recording
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.TRAILS)) {
+            recordTrailPoint(client.player.getX(), client.player.getY(), client.player.getZ());
+        } else if (!trailPoints.isEmpty()) {
+            trailPoints.clear();
+        }
+
+        // Jump Circles recording
+        boolean onGround = client.player.isOnGround();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.JUMP_CIRCLES)) {
+            if (wasOnGround && !onGround && client.player.getVelocity().y > 0.12) {
+                jumpCircles.addLast(new JumpCircle(client.player.getX(), client.player.getY() + 0.02, client.player.getZ(), System.currentTimeMillis()));
+            }
+        } else if (!jumpCircles.isEmpty()) {
+            jumpCircles.clear();
+        }
+        wasOnGround = onGround;
+
+        // FPS & Ping Graph + BPS sampling
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastFpsSampleMs >= 100L) {
+            lastFpsSampleMs = nowMs;
+            fpsHistory[fpsWriteIdx] = Math.max(0, client.getCurrentFps());
+            fpsWriteIdx = (fpsWriteIdx + 1) % fpsHistory.length;
+
+            int ping = 0;
+            if (client.getNetworkHandler() != null) {
+                var entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+                if (entry != null) ping = entry.getLatency();
+            }
+            pingHistory[pingWriteIdx] = Math.max(0, ping);
+            pingWriteIdx = (pingWriteIdx + 1) % pingHistory.length;
+        }
+
+        double dx = client.player.getX() - client.player.lastX;
+        double dz = client.player.getZ() - client.player.lastZ;
+        currentBps = Math.sqrt(dx * dx + dz * dz) * 20.0;
+
+        // Toggle Sneak
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.TOGGLE_SNEAK) && client.currentScreen == null) {
+            boolean physDown = client.options.sneakKey.wasPressed();
+            if (physDown) {
+                sneakToggled = !sneakToggled;
+            }
+            if (sneakToggled) {
+                client.options.sneakKey.setPressed(true);
+            }
+        } else {
+            sneakToggled = false;
+        }
+
+        // Ambient Particles (Snowflakes / Sparks)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.AMBIENT_PARTS)) {
+            var pType = (nowMs / 100) % 2 == 0
+                    ? net.minecraft.particle.ParticleTypes.SNOWFLAKE
+                    : net.minecraft.particle.ParticleTypes.END_ROD;
+            double px = client.player.getX() + (Math.random() - 0.5) * 14.0;
+            double py = client.player.getY() + 1.5 + Math.random() * 5.0;
+            double pz = client.player.getZ() + (Math.random() - 0.5) * 14.0;
+            client.world.addParticleClient(pType, px, py, pz, 0.0, -0.03, 0.0);
+        }
+
+        // Damage Popups & Kill Effect tracking
+        updateCombatVisuals(client);
+    }
+
+    public static String getSessionDurationFormatted() {
+        long sec = Math.max(0L, (System.currentTimeMillis() - sessionStartMs) / 1000L);
+        long h = sec / 3600L;
+        long m = (sec % 3600L) / 60L;
+        long s = sec % 60L;
+        if (h > 0) return String.format("%d:%02d:%02d", h, m, s);
+        return String.format("%02d:%02d", m, s);
+    }
+
+    // ─── Smooth Zoom ────────────────────────────────────────────────────
+    private static float zoomScrollMultiplier = -1f;
+    private static float smoothedFovFactor = 1.0f;
+    private static long lastFrameNanos = System.nanoTime();
+
+    public static boolean isZoomActive(MinecraftClient client) {
+        return VisualConfig.isEnabled(VisualConfig.ModuleId.ZOOM)
+                && KryticVisualsClient.isZoomKeyPressed()
+                && client.currentScreen == null;
+    }
+
+    public static void onZoomScroll(double vertical) {
+        if (zoomScrollMultiplier < 0f) {
+            zoomScrollMultiplier = VisualConfig.getZoomMultiplier();
+        }
+        if (vertical > 0) {
+            zoomScrollMultiplier = Math.max(0.08f, zoomScrollMultiplier * 0.82f);
+        } else if (vertical < 0) {
+            zoomScrollMultiplier = Math.min(0.85f, zoomScrollMultiplier / 0.82f);
+        }
+    }
+
+    public static void resetZoomScroll() {
+        zoomScrollMultiplier = -1f;
+    }
+
+    public static float getZoomFovFactor(MinecraftClient client) {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - lastFrameNanos) / 1_000_000_000.0f);
+        lastFrameNanos = now;
+
+        boolean active = isZoomActive(client);
+        float target = active
+                ? (zoomScrollMultiplier > 0f ? zoomScrollMultiplier : VisualConfig.getZoomMultiplier())
+                : 1.0f;
+        if (!active) zoomScrollMultiplier = -1f;
+
+        if (!VisualConfig.zoomSmooth) {
+            smoothedFovFactor = target;
+        } else {
+            float speed = Math.min(1.0f, dt * 14.0f);
+            smoothedFovFactor += (target - smoothedFovFactor) * speed;
+        }
+        return smoothedFovFactor;
+    }
+
+    // ─── Cooldowns Duration Cache ───────────────────────────────────────
+    private static final Map<Identifier, Integer> cooldownTotalTicks = new HashMap<>();
+
+    public static void recordCooldown(Identifier group, int durationTicks) {
+        if (group != null && durationTicks > 0) {
+            cooldownTotalTicks.put(group, durationTicks);
+        }
+    }
+
+    public static String formatCooldownRemaining(Identifier group, float progress) {
+        Integer total = cooldownTotalTicks.get(group);
+        if (total != null && total > 0) {
+            float sec = (total * progress) / 20.0f;
+            return sec >= 10.0f ? String.format("%.0fs", sec) : String.format("%.1fs", sec);
+        }
+        return Math.round(progress * 100) + "%";
+    }
+
+    // ─── Combo Counter ──────────────────────────────────────────────────
+    private static int comboCount = 0;
+    private static long lastComboHitMs = 0L;
+
+    public static void recordComboHit(Entity target) {
+        if (target instanceof LivingEntity) {
+            long now = System.currentTimeMillis();
+            if (now - lastComboHitMs > 5000L) comboCount = 0;
+            comboCount++;
+            lastComboHitMs = now;
+        }
+    }
+
+    public static int getComboCount() {
+        if (comboCount > 0 && System.currentTimeMillis() - lastComboHitMs > 5000L) {
+            comboCount = 0;
+        }
+        return comboCount;
+    }
+
+    // ─── Toast Notifications ────────────────────────────────────────────
+    private static String toastMessage = "";
+    private static long toastExpireMs = 0L;
+
+    public static void showToast(String msg) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.TOASTS)) return;
+        toastMessage = msg;
+        toastExpireMs = System.currentTimeMillis() + 2600L;
+    }
+
+    public static String getActiveToast() {
+        if (toastMessage.isEmpty() || System.currentTimeMillis() > toastExpireMs) return null;
+        return toastMessage;
+    }
+
+    public static float getToastAlpha() {
+        long rem = toastExpireMs - System.currentTimeMillis();
+        if (rem <= 0) return 0f;
+        if (rem < 400L) return rem / 400.0f;
+        return 1.0f;
+    }
+
+    // ─── Freelook (360° Camera) ─────────────────────────────────────────
+    private static boolean freelookActive = false;
+    private static float freelookYaw = 0f;
+    private static float freelookPitch = 0f;
+    private static net.minecraft.client.option.Perspective savedPerspective = null;
+
+    public static void setFreelookActive(MinecraftClient client, boolean active) {
+        if (active == freelookActive) return;
+        freelookActive = active;
+        if (active && client.player != null) {
+            freelookYaw = client.player.getYaw();
+            freelookPitch = client.player.getPitch();
+            savedPerspective = client.options.getPerspective();
+            if (savedPerspective.isFirstPerson()) {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            }
+        } else if (!active && savedPerspective != null) {
+            client.options.setPerspective(savedPerspective);
+            savedPerspective = null;
+        }
+    }
+
+    public static boolean isFreelookActive(MinecraftClient client) {
+        return freelookActive && client != null && client.player != null && VisualConfig.isEnabled(VisualConfig.ModuleId.FREELOOK);
+    }
+
+    public static void updateFreelook(double cursorDeltaX, double cursorDeltaY) {
+        freelookYaw += (float) (cursorDeltaX * 0.15);
+        freelookPitch = Math.max(-90.0f, Math.min(90.0f, freelookPitch + (float) (cursorDeltaY * 0.15)));
+    }
+
+    public static float getFreelookYaw() {
+        return freelookYaw;
+    }
+
+    public static float getFreelookPitch() {
+        return freelookPitch;
+    }
+
+    // ─── Trails (3D Player Ribbon) ──────────────────────────────────────
+    public record TrailPoint(double x, double y, double z, long timeMs) {}
+    private static final Deque<TrailPoint> trailPoints = new ArrayDeque<>();
+
+    public static void recordTrailPoint(double x, double y, double z) {
+        long now = System.currentTimeMillis();
+        TrailPoint last = trailPoints.peekLast();
+        if (last == null || ((x - last.x) * (x - last.x) + (y - last.y) * (y - last.y) + (z - last.z) * (z - last.z)) > 0.015) {
+            trailPoints.addLast(new TrailPoint(x, y, z, now));
+        }
+        long maxAge = VisualConfig.getTrailsDurationMs();
+        while (!trailPoints.isEmpty() && now - trailPoints.peekFirst().timeMs > maxAge) {
+            trailPoints.pollFirst();
+        }
+    }
+
+    public static Deque<TrailPoint> getTrailPoints() {
+        long now = System.currentTimeMillis();
+        long maxAge = VisualConfig.getTrailsDurationMs();
+        while (!trailPoints.isEmpty() && now - trailPoints.peekFirst().timeMs > maxAge) {
+            trailPoints.pollFirst();
+        }
+        return trailPoints;
+    }
+
+    // ─── Jump Circles ───────────────────────────────────────────────────
+    public record JumpCircle(double x, double y, double z, long timeMs) {}
+    private static final Deque<JumpCircle> jumpCircles = new ArrayDeque<>();
+    private static boolean wasOnGround = true;
+
+    public static Deque<JumpCircle> getJumpCircles() {
+        long now = System.currentTimeMillis();
+        while (!jumpCircles.isEmpty() && now - jumpCircles.peekFirst().timeMs > 950L) {
+            jumpCircles.pollFirst();
+        }
+        return jumpCircles;
+    }
+
+    // ─── FPS Graph History ──────────────────────────────────────────────
+    private static final int[] fpsHistory = new int[48];
+    private static int fpsWriteIdx = 0;
+    private static long lastFpsSampleMs = 0L;
+
+    public static int[] getFpsSamplesOrdered() {
+        int[] out = new int[fpsHistory.length];
+        for (int i = 0; i < fpsHistory.length; i++) {
+            out[i] = fpsHistory[(fpsWriteIdx + i) % fpsHistory.length];
+        }
+        return out;
+    }
+
+    // ─── Borderless Fullscreen ──────────────────────────────────────────
+    private static boolean appliedBorderless = false;
+    private static int savedWinX = 100, savedWinY = 100, savedWinW = 1280, savedWinH = 720;
+
+    public static void updateBorderless(MinecraftClient client) {
+        if (client == null || client.getWindow() == null) return;
+        boolean want = VisualConfig.isEnabled(VisualConfig.ModuleId.BORDERLESS);
+        if (want == appliedBorderless) return;
+        if (client.options.getFullscreen().getValue()) return;
+
+        long handle = client.getWindow().getHandle();
+        if (handle == 0L) return;
+        appliedBorderless = want;
+
+        if (want) {
+            int[] x = new int[1], y = new int[1], w = new int[1], h = new int[1];
+            org.lwjgl.glfw.GLFW.glfwGetWindowPos(handle, x, y);
+            org.lwjgl.glfw.GLFW.glfwGetWindowSize(handle, w, h);
+            savedWinX = x[0]; savedWinY = y[0]; savedWinW = Math.max(640, w[0]); savedWinH = Math.max(480, h[0]);
+            long monitor = org.lwjgl.glfw.GLFW.glfwGetPrimaryMonitor();
+            org.lwjgl.glfw.GLFWVidMode mode = monitor != 0L ? org.lwjgl.glfw.GLFW.glfwGetVideoMode(monitor) : null;
+            if (mode != null) {
+                org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(handle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE);
+                org.lwjgl.glfw.GLFW.glfwSetWindowPos(handle, 0, 0);
+                org.lwjgl.glfw.GLFW.glfwSetWindowSize(handle, mode.width(), mode.height());
+            }
+        } else {
+            org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(handle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_TRUE);
+            org.lwjgl.glfw.GLFW.glfwSetWindowPos(handle, savedWinX, savedWinY);
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(handle, savedWinW, savedWinH);
+        }
+    }
+
+    // ─── Session Stats, BPS, Ping Graph, Toggle Sneak, Auto GG ──────────
+    private static int sessionHits = 0;
+    private static int sessionDeaths = 0;
+    private static double currentBps = 0.0;
+    private static final int[] pingHistory = new int[48];
+    private static int pingWriteIdx = 0;
+    private static boolean sneakToggled = false;
+    private static long lastAutoGgMs = 0L;
+
+    public static void recordSessionHit(Entity target) {
+        if (target instanceof LivingEntity) sessionHits++;
+    }
+
+    public static int getSessionHits() { return sessionHits; }
+    public static int getSessionDeaths() { return sessionDeaths; }
+    public static double getCurrentBps() { return currentBps; }
+    public static boolean isSneakToggled() { return sneakToggled; }
+
+    public static int[] getPingSamplesOrdered() {
+        int[] out = new int[pingHistory.length];
+        for (int i = 0; i < pingHistory.length; i++) {
+            out[i] = pingHistory[(pingWriteIdx + i) % pingHistory.length];
+        }
+        return out;
+    }
+
+    public static void checkAutoGg(String rawChat) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_GG) || rawChat == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastAutoGgMs < 8000L) return;
+        String low = rawChat.toLowerCase();
+        if (low.contains("победа!") || low.contains("вы выиграли") || low.contains("victory!") || low.contains("1st place") || low.contains("game over")) {
+            lastAutoGgMs = now;
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null && mc.getNetworkHandler() != null) {
+                mc.getNetworkHandler().sendChatMessage("gg");
+            }
+        }
+    }
+
+    // ─── Waypoints ──────────────────────────────────────────────────────
+    public record Waypoint(String name, double x, double y, double z, String dim, int color) {}
+    private static final java.util.List<Waypoint> waypoints = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static java.util.List<Waypoint> getWaypoints() { return waypoints; }
+
+    public static void addHomeWaypoint() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) return;
+        String dim = mc.world.getRegistryKey().getValue().getPath();
+        waypoints.removeIf(w -> "Дом".equals(w.name()));
+        waypoints.add(new Waypoint("Дом", mc.player.getX(), mc.player.getY() + 1.2, mc.player.getZ(), dim, 0xFF22C55E));
+        showToast("Метка «Дом» установлена");
+    }
+
+    public static void clearWaypoints() {
+        waypoints.clear();
+        showToast("Метки очищены");
+    }
+
+    // ─── Hitmarker, Hit Distance, UI Sound, Screenshot Clipboard ────────
+    private static long lastHitmarkerMs = 0L;
+    private static double lastHitDist = 0.0;
+    private static long lastHitDistMs = 0L;
+
+    public static void recordHitFeedback(Entity player, Entity target) {
+        if (target instanceof LivingEntity living && player != null) {
+            lastHitmarkerMs = System.currentTimeMillis();
+            lastHitDist = Math.sqrt(player.squaredDistanceTo(target));
+            lastHitDistMs = lastHitmarkerMs;
+            trackedTargets.putIfAbsent(living.getId(), new TrackedTarget(new WeakReference<>(living), living.getHealth() + living.getAbsorptionAmount(), lastHitmarkerMs));
+            TrackedTarget tt = trackedTargets.get(living.getId());
+            if (tt != null) tt.expireMs = lastHitmarkerMs + 6000L;
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.HIT_SHOCKWAVE)) {
+                hitShockwaves.addLast(new HitShockwave(living.getX(), living.getY() + living.getHeight() * 0.55, living.getZ(), lastHitmarkerMs));
+                while (hitShockwaves.size() > 24) hitShockwaves.pollFirst();
+            }
+        }
+    }
+
+    public static LivingEntity getLastAttackedTarget(MinecraftClient client) {
+        if (client == null || client.player == null) return null;
+        if (client.crosshairTarget instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity living && living.isAlive() && living != client.player) {
+            return living;
+        }
+        LivingEntity prev = lastTarget.get();
+        if (prev != null && prev.isAlive() && !prev.isRemoved() && prev != client.player && System.currentTimeMillis() - lastHitTimeMs <= 5000L) {
+            return prev;
+        }
+        return null;
+    }
+
+    // ─── Damage Popups, Kill Effect, Hit Shockwave & Projectile Trails ──
+    public record DamagePopup(double x, double y, double z, float amount, long timeMs) {}
+    public record KillAnimation(double x, double y, double z, int style, long timeMs) {}
+    public record HitShockwave(double x, double y, double z, long timeMs) {}
+    private static class TrackedTarget {
+        final WeakReference<LivingEntity> ref;
+        float lastHp;
+        long expireMs;
+        TrackedTarget(WeakReference<LivingEntity> ref, float lastHp, long now) {
+            this.ref = ref; this.lastHp = lastHp; this.expireMs = now + 6000L;
+        }
+    }
+    private static final Map<Integer, TrackedTarget> trackedTargets = new HashMap<>();
+    private static final Deque<DamagePopup> damagePopups = new ArrayDeque<>();
+    private static final Deque<KillAnimation> killAnimations = new ArrayDeque<>();
+    private static final Deque<HitShockwave> hitShockwaves = new ArrayDeque<>();
+    private static final Map<Integer, Deque<TrailPoint>> projectileTrails = new HashMap<>();
+
+    private static void updateCombatVisuals(MinecraftClient client) {
+        long now = System.currentTimeMillis();
+        var it = trackedTargets.entrySet().iterator();
+        while (it.hasNext()) {
+            TrackedTarget tt = it.next().getValue();
+            LivingEntity e = tt.ref.get();
+            if (e == null || now > tt.expireMs) {
+                it.remove();
+                continue;
+            }
+            float curHp = Math.max(0f, e.getHealth() + e.getAbsorptionAmount());
+            if (curHp < tt.lastHp - 0.1f) {
+                float dmg = tt.lastHp - curHp;
+                if (VisualConfig.isEnabled(VisualConfig.ModuleId.DAMAGE_POPUPS)) {
+                    damagePopups.addLast(new DamagePopup(
+                            e.getX() + (Math.random() - 0.5) * 0.4,
+                            e.getY() + e.getHeight() + 0.15,
+                            e.getZ() + (Math.random() - 0.5) * 0.4,
+                            dmg, now
+                    ));
+                }
+                tt.lastHp = curHp;
+            }
+            if (e.isDead() || curHp <= 0f) {
+                if (VisualConfig.isEnabled(VisualConfig.ModuleId.KILL_EFFECT) && client.world != null) {
+                    int style = VisualConfig.killEffectStyle;
+                    killAnimations.addLast(new KillAnimation(e.getX(), e.getY(), e.getZ(), style, now));
+                    var pType = switch (style) {
+                        case 1 -> net.minecraft.particle.ParticleTypes.PORTAL;
+                        case 2 -> net.minecraft.particle.ParticleTypes.SOUL_FIRE_FLAME;
+                        case 3 -> net.minecraft.particle.ParticleTypes.FLAME;
+                        case 4 -> net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK;
+                        case 5 -> net.minecraft.particle.ParticleTypes.PORTAL;
+                        default -> net.minecraft.particle.ParticleTypes.FIREWORK;
+                    };
+                    for (int i = 0; i < 20; i++) {
+                        double vx = (Math.random() - 0.5) * 0.42;
+                        double vy = (style == 1 ? -0.15 : 0.1) + Math.random() * 0.35;
+                        double vz = (Math.random() - 0.5) * 0.42;
+                        client.world.addParticleClient(pType,
+                                e.getX(), e.getY() + e.getHeight() * 0.5, e.getZ(), vx, vy, vz);
+                    }
+                    if (VisualConfig.killEffectSound && client.player != null) {
+                        var snd = switch (style) {
+                            case 1 -> net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT;
+                            case 2 -> net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+                            case 3 -> net.minecraft.sound.SoundEvents.ENTITY_GENERIC_EXPLODE.value();
+                            case 4 -> net.minecraft.sound.SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER;
+                            case 5 -> net.minecraft.sound.SoundEvents.BLOCK_BEACON_DEACTIVATE;
+                            default -> net.minecraft.sound.SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST;
+                        };
+                        client.player.playSound(snd, 0.7f, 1.05f);
+                    }
+                }
+                it.remove();
+            }
+        }
+        while (!damagePopups.isEmpty() && now - damagePopups.peekFirst().timeMs() > 950L) {
+            damagePopups.pollFirst();
+        }
+        while (!killAnimations.isEmpty() && now - killAnimations.peekFirst().timeMs() > 1400L) {
+            killAnimations.pollFirst();
+        }
+        while (!hitShockwaves.isEmpty() && now - hitShockwaves.peekFirst().timeMs() > 650L) {
+            hitShockwaves.pollFirst();
+        }
+
+        // Projectile Trails tracking
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.PROJECTILE_TRAILS) && client.world != null && client.player != null) {
+            for (Entity ent : client.world.getEntities()) {
+                if (ent instanceof net.minecraft.entity.projectile.ProjectileEntity proj
+                        && proj.squaredDistanceTo(client.player) < 4096.0
+                        && proj.getVelocity().lengthSquared() > 0.01) {
+                    Deque<TrailPoint> dq = projectileTrails.computeIfAbsent(proj.getId(), k -> new ArrayDeque<>());
+                    dq.addLast(new TrailPoint(proj.getX(), proj.getY(), proj.getZ(), now));
+                    while (dq.size() > 28) dq.pollFirst();
+                }
+            }
+        }
+        var ptIt = projectileTrails.entrySet().iterator();
+        while (ptIt.hasNext()) {
+            Deque<TrailPoint> dq = ptIt.next().getValue();
+            while (!dq.isEmpty() && now - dq.peekFirst().timeMs() > 650L) {
+                dq.pollFirst();
+            }
+            if (dq.isEmpty()) ptIt.remove();
+        }
+    }
+
+    public static Deque<HitShockwave> getHitShockwaves() {
+        long now = System.currentTimeMillis();
+        while (!hitShockwaves.isEmpty() && now - hitShockwaves.peekFirst().timeMs() > 650L) {
+            hitShockwaves.pollFirst();
+        }
+        return hitShockwaves;
+    }
+
+    public static Map<Integer, Deque<TrailPoint>> getProjectileTrails() {
+        return projectileTrails;
+    }
+
+    public static Deque<KillAnimation> getKillAnimations() {
+        long now = System.currentTimeMillis();
+        while (!killAnimations.isEmpty() && now - killAnimations.peekFirst().timeMs() > 1400L) {
+            killAnimations.pollFirst();
+        }
+        return killAnimations;
+    }
+
+    public static Deque<DamagePopup> getDamagePopups() {
+        long now = System.currentTimeMillis();
+        while (!damagePopups.isEmpty() && now - damagePopups.peekFirst().timeMs() > 950L) {
+            damagePopups.pollFirst();
+        }
+        return damagePopups;
+    }
+
+    public static void sendMediaKey(int vkCode, String toastLabel) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.MEDIA_CONTROLS)) return;
+        showToast(toastLabel);
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                String ps = "Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class K{[DllImport(\"user32.dll\")]public static extern void keybd_event(byte bVk,byte bScan,uint dwFlags,UIntPtr dwExtraInfo);}'; " +
+                        "[K]::keybd_event(" + vkCode + ",0,0,[UIntPtr]::Zero); [K]::keybd_event(" + vkCode + ",0,2,[UIntPtr]::Zero)";
+                new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps).start();
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    public static float getHitmarkerAlpha() {
+        long dt = System.currentTimeMillis() - lastHitmarkerMs;
+        if (dt < 0 || dt > 200L) return 0f;
+        return 1.0f - (dt / 200.0f);
+    }
+
+    public static double getLastHitDist() {
+        if (System.currentTimeMillis() - lastHitDistMs > 5000L) return 0.0;
+        return lastHitDist;
+    }
+
+    public static void playUiClick() {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.UI_SOUNDS)) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.getSoundManager() != null) {
+            mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
+                    net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.35f));
+        }
+    }
+
+    public static void copyLatestScreenshotAsync(java.io.File gameDir) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.SCREENSHOT_COPY) || gameDir == null) return;
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                Thread.sleep(450L);
+                java.io.File dir = new java.io.File(gameDir, "screenshots");
+                java.io.File[] files = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".png"));
+                if (files == null || files.length == 0) return;
+                java.io.File newest = files[0];
+                for (java.io.File f : files) {
+                    if (f.lastModified() > newest.lastModified()) newest = f;
+                }
+                String path = newest.getAbsolutePath().replace("'", "''");
+                String ps = "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; " +
+                        "$img = [System.Drawing.Image]::FromFile('" + path + "'); " +
+                        "[System.Windows.Forms.Clipboard]::SetImage($img); $img.Dispose()";
+                new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-Command", ps).start();
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+}

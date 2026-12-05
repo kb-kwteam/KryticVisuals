@@ -1,0 +1,11 @@
+{
+  "category.kryticvisuals": "KryticVisuals",
+  "key.kryticvisuals.menu": "Open KryticVisuals Menu",
+  "key.kryticvisuals.zoom": "Zoom",
+  "key.kryticvisuals.profile": "Switch Config Profile",
+  "key.kryticvisuals.freelook": "Freelook (360°)",
+  "key.kryticvisuals.media_prev": "Music: Previous Track",
+  "key.kryticvisuals.media_play": "Music: Play / Pause",
+  "key.kryticvisuals.media_next": "Music: Next Track",
+  "key.kryticvisuals.toggle": "Toggle KryticVisuals HUD"
+}
