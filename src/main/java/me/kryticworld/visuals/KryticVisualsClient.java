@@ -107,6 +107,83 @@ public class KryticVisualsClient implements ClientModInitializer {
         ChatDragHandler.register();
         TrailRenderer.register();
         MediaLyricsManager.ensureStarted();
+
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (stack == null || stack.isEmpty()) return;
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.SHULKER_PREVIEW)) {
+                var container = stack.get(net.minecraft.component.DataComponentTypes.CONTAINER);
+                if (container != null) {
+                    int shown = 0;
+                    for (net.minecraft.item.ItemStack inner : container.iterateNonEmpty()) {
+                        if (shown == 0) {
+                            lines.add(net.minecraft.text.Text.literal("§bСодержимое:"));
+                        }
+                        if (shown < 6) {
+                            lines.add(net.minecraft.text.Text.literal(" §7• §f" + inner.getName().getString() + " §7x" + inner.getCount()));
+                        }
+                        shown++;
+                    }
+                    if (shown > 6) {
+                        lines.add(net.minecraft.text.Text.literal(" §8...и ещё " + (shown - 6)));
+                    }
+                }
+            }
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.EXACT_DURABILITY) && stack.isDamageable()) {
+                int max = stack.getMaxDamage();
+                int rem = Math.max(0, max - stack.getDamage());
+                int pct = Math.round((rem * 100.0f) / Math.max(1, max));
+                String colorCode = pct > 50 ? "§a" : (pct > 20 ? "§e" : "§c");
+                lines.add(net.minecraft.text.Text.literal("§7Прочность: " + colorCode + rem + "§7/" + max + " (" + pct + "%)"));
+            }
+        });
+
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen
+                    && VisualConfig.isEnabled(VisualConfig.ModuleId.QUICK_RECONNECT)
+                    && VisualState.getLastServerInfo() != null) {
+                var btn = net.minecraft.client.gui.widget.ButtonWidget.builder(
+                        net.minecraft.text.Text.literal("Перезайти"),
+                        b -> {
+                            var info = VisualState.getLastServerInfo();
+                            if (info != null) {
+                                if (client.world != null) client.world.disconnect(net.minecraft.text.Text.literal("Reconnect"));
+                                net.minecraft.client.gui.screen.multiplayer.ConnectScreen.connect(
+                                        new net.minecraft.client.gui.screen.TitleScreen(), client,
+                                        net.minecraft.client.network.ServerAddress.parse(info.address), info, false, null);
+                            }
+                        }
+                ).dimensions(scaledWidth - 94, 8, 86, 20).build();
+                net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(btn);
+            }
+            if (screen instanceof net.minecraft.client.gui.screen.DeathScreen
+                    && VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_RESPAWN)
+                    && client.player != null) {
+                client.player.requestRespawn();
+                return;
+            }
+            if (screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen
+                    && VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_RECONNECT)
+                    && VisualState.getLastServerInfo() != null) {
+                final long openedMs = System.currentTimeMillis();
+                final boolean[] triggered = {false};
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr, context, mouseX, mouseY, tickDelta) -> {
+                    if (triggered[0]) return;
+                    var info = VisualState.getLastServerInfo();
+                    if (info == null) return;
+                    long elapsed = System.currentTimeMillis() - openedMs;
+                    long remainSec = Math.max(0L, (5000L - elapsed + 999L) / 1000L);
+                    String msg = "Auto Reconnect: через " + remainSec + "с...";
+                    int tw = client.textRenderer.getWidth(msg);
+                    context.drawTextWithShadow(client.textRenderer, msg, (scaledWidth - tw) / 2, 16, 0xFF38BDF8);
+                    if (elapsed >= 5000L) {
+                        triggered[0] = true;
+                        net.minecraft.client.gui.screen.multiplayer.ConnectScreen.connect(
+                                new net.minecraft.client.gui.screen.TitleScreen(), client,
+                                net.minecraft.client.network.ServerAddress.parse(info.address), info, false, null);
+                    }
+                });
+            }
+        });
     }
 
     public static boolean isZoomKeyPressed() {

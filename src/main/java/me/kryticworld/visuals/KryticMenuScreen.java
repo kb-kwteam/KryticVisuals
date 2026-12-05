@@ -877,6 +877,46 @@ public class KryticMenuScreen extends Screen {
                     () -> VisualConfig.getExtraColorLabel(VisualConfig.hitbox3dColorIndex),
                     () -> VisualConfig.hitbox3dColorIndex = (VisualConfig.hitbox3dColorIndex + 1) % 7));
             case CAMERA_NOCLIP -> list.add(SettingEntry.info("ut_cam_nc", "3-е лицо", () -> "Сквозь стены"));
+            case PICKUP_LOGGER -> list.add(SettingEntry.info("hud_pl_info", "Лог", () -> "Подобрано"));
+            case STREAMER_MODE -> list.add(SettingEntry.info("ut_sm_info", "Ник в HUD", () -> "Скрыт"));
+            case TOTEM_TRACKER -> list.add(SettingEntry.info("ut_tt_info", "Счётчик", () -> "Тост + HUD"));
+            case AUTO_RECONNECT -> list.add(SettingEntry.info("ut_ar_info", "Таймер", () -> "5 сек"));
+            case AUTO_RESPAWN -> list.add(SettingEntry.info("ut_aresp_info", "Экран смерти", () -> "Мгновенно"));
+            case COOLDOWN_ALERT -> list.add(SettingEntry.info("ut_cdal_info", "Событие", () -> "Звук + Тост"));
+            case CHAT_COORDS -> list.add(SettingEntry.action("ut_cc_send", "Отправить XYZ в чат", "Отпр.", VisualState::sendCoordsToChat));
+            case KW_HELPER -> {
+                list.add(SettingEntry.action("ut_kw_spawn", "Телепорт: /spawn", "Выполн.", () -> VisualState.runServerCommand("spawn")));
+                list.add(SettingEntry.action("ut_kw_home", "Дом: /home", "Выполн.", () -> VisualState.runServerCommand("home")));
+                list.add(SettingEntry.action("ut_kw_rtp", "Рандом ТП: /rtp", "Выполн.", () -> VisualState.runServerCommand("rtp")));
+                list.add(SettingEntry.action("ut_kw_ah", "Аукцион: /ah", "Выполн.", () -> VisualState.runServerCommand("ah")));
+                list.add(SettingEntry.action("ut_kw_warp", "Варпы: /warp", "Выполн.", () -> VisualState.runServerCommand("warp")));
+            }
+            case TOTEM_ALERT -> list.add(SettingEntry.info("hud_ta_info", "Порог", () -> "Нет в руке"));
+            case ELYTRA_ALERT -> list.add(SettingEntry.info("hud_ea_info", "Порог", () -> "< 15%"));
+            case LAG_ALERT -> list.add(SettingEntry.info("hud_la_info", "Порог", () -> "TPS<16 / >180ms"));
+            case COMBAT_LOG_HUD -> list.add(SettingEntry.info("hud_cl_info", "События", () -> "Удары/Тотемы"));
+            case KILL_COUNTER -> list.add(SettingEntry.info("hud_kc_info", "Статистика", () -> "Убийства + K/D"));
+            case LOW_HP_ALERT -> list.add(SettingEntry.info("hud_lhp_info", "Порог", () -> "< 6 HP"));
+            case PVP_SUPPLIES -> list.add(SettingEntry.info("hud_ps_info", "Ресурсы", () -> "Тотем/Ябл/Пёрл"));
+            case OFFHAND_HUD -> list.add(SettingEntry.info("hud_oh_info", "Слот", () -> "Вторая рука"));
+            case FALL_ALERT -> list.add(SettingEntry.info("hud_fa_info", "Порог", () -> "Падение > 4.5м"));
+            case FIREWORK_ALERT -> list.add(SettingEntry.info("hud_fw_info", "Порог", () -> "< 4 в полёте"));
+            case HUNGER_ALERT -> list.add(SettingEntry.info("hud_ha_info", "Порог", () -> "Голод <= 6"));
+            case TOTEM_POP_3D -> list.add(SettingEntry.info("vis_tp3_info", "Эффект", () -> "3D Кольца"));
+            case BLOCK_PLACE_ANIM -> list.add(SettingEntry.info("vis_bpa_info", "Анимация", () -> "3D Куб"));
+            case ENTITY_CULLING -> list.add(SettingEntry.info("vis_ec_info", "Дальность", () -> "> 28 блоков"));
+            case CUSTOM_FOV -> list.add(SettingEntry.cycle("vis_cfov_val", "Сдвиг FOV", VisualConfig::getCustomFovLabel,
+                    () -> VisualConfig.customFovPreset = (VisualConfig.customFovPreset + 1) % 5));
+            case AUTO_DEATH_WP -> list.add(SettingEntry.action("ut_dwp_clr", "Метка смерти", "Удалить", () -> {
+                VisualState.getWaypoints().removeIf(w -> "Смерть".equals(w.name()));
+                VisualState.showToast("Метка смерти удалена");
+            }));
+            case QUICK_RECONNECT -> list.add(SettingEntry.info("ut_qr_info", "Меню Esc", () -> "Перезайти"));
+            case SHULKER_PREVIEW -> list.add(SettingEntry.info("ut_sp_info", "Инвентарь", () -> "В описании"));
+            case EXACT_DURABILITY -> list.add(SettingEntry.info("ut_ed_info", "Инструменты", () -> "Точно + %"));
+            case CHAT_MENTION -> list.add(SettingEntry.info("ut_cmn_info", "Упоминание", () -> "Звук + Тост"));
+            case CHAT_ANTISPAM -> list.add(SettingEntry.info("ut_cas_info", "Фильтр", () -> "Дубли < 6с"));
+            case TAB_PING -> list.add(SettingEntry.info("ut_tp_info", "TAB лист", () -> "Цифры ms"));
             case POTION_ALERT -> list.add(SettingEntry.info("hud_pa_info", "Порог", () -> "< 10 сек"));
             case NEW_YEAR_GUI -> list.add(SettingEntry.info("ut_ny_gui", "Меню", () -> "Снег+Огни"));
             case MEDIA_CONTROLS -> list.add(SettingEntry.info("ut_mc_info", "Клавиши", () -> "F7 / F8 / F9"));

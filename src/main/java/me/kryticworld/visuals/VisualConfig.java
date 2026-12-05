@@ -42,6 +42,18 @@ public class VisualConfig {
         HIT_DISTANCE("hit_distance","Дистанция удара",   ModuleTab.HUD, false, 3, 0.50f, 0.78f),
         CHUNK_HUD   ("chunk_hud",   "Координаты чанка",  ModuleTab.HUD, false, 3, 0.01f, 0.72f),
         POTION_ALERT("potion_alert","Potion Alert (<10с)",ModuleTab.HUD, true, 3, 0.50f, 0.34f),
+        PICKUP_LOGGER("pickup_logger","Pickup Logger",   ModuleTab.HUD, false, 3, 0.99f, 0.55f),
+        TOTEM_ALERT ("totem_alert", "Totem Alert",       ModuleTab.HUD, true,  3, 0.50f, 0.40f),
+        ELYTRA_ALERT("elytra_alert","Elytra Alert (<15%)",ModuleTab.HUD, true, 3, 0.50f, 0.46f),
+        LAG_ALERT   ("lag_alert",   "Lag / TPS Alert",   ModuleTab.HUD, true,  3, 0.50f, 0.14f),
+        COMBAT_LOG_HUD("combat_log","Combat Log",        ModuleTab.HUD, false, 3, 0.01f, 0.52f),
+        KILL_COUNTER("kill_counter","Kill Counter HUD",  ModuleTab.HUD, false, 3, 0.01f, 0.38f),
+        LOW_HP_ALERT("low_hp_alert","Low HP Alert (<6)", ModuleTab.HUD, true,  3, 0.50f, 0.22f),
+        PVP_SUPPLIES("pvp_supplies","PvP Supplies HUD",  ModuleTab.HUD, false, 3, 0.50f, 0.94f),
+        OFFHAND_HUD ("offhand_hud", "Offhand HUD",       ModuleTab.HUD, false, 3, 0.42f, 0.90f),
+        FALL_ALERT  ("fall_alert",  "Fall / Void Alert", ModuleTab.HUD, true,  3, 0.50f, 0.52f),
+        FIREWORK_ALERT("firework_alert","Firework Alert",ModuleTab.HUD, true,  3, 0.50f, 0.58f),
+        HUNGER_ALERT("hunger_alert","Hunger Alert",      ModuleTab.HUD, false, 3, 0.50f, 0.64f),
 
         // ─── Visuals Modules (30) ───────────────────────────────────────
         LOW_FIRE      ("low_fire",      "Low Fire",        ModuleTab.VISUALS, true,  3, 0, 0),
@@ -79,6 +91,10 @@ public class VisualConfig {
         PROJECTILE_TRAILS("projectile_trails","След снарядов",ModuleTab.VISUALS, true, 3, 0, 0),
         AURA_3D       ("aura_3d",       "3D Аура / Нимб",  ModuleTab.VISUALS, false, 3, 0, 0),
         HITBOX_3D     ("hitbox_3d",     "3D Хитбоксы",     ModuleTab.VISUALS, false, 3, 0, 0),
+        TOTEM_POP_3D  ("totem_pop_3d",  "Totem Pop 3D",    ModuleTab.VISUALS, true,  3, 0, 0),
+        BLOCK_PLACE_ANIM("block_place_anim","Block Place 3D",ModuleTab.VISUALS, true, 3, 0, 0),
+        ENTITY_CULLING("entity_culling","Entity Culling FPS",ModuleTab.VISUALS,false, 3, 0, 0),
+        CUSTOM_FOV    ("custom_fov",    "Custom FOV",      ModuleTab.VISUALS, false, 3, 0, 0),
 
         // ─── Utilities Modules (21) ─────────────────────────────────────
         ZOOM          ("zoom",          "Zoom (Приближ.)", ModuleTab.UTILITIES, true,  3, 0, 0),
@@ -103,7 +119,21 @@ public class VisualConfig {
         UI_SOUNDS     ("ui_sounds",     "Звуки меню",      ModuleTab.UTILITIES, true,  3, 0, 0),
         NEW_YEAR_GUI  ("new_year_gui",  "Снег в меню",     ModuleTab.UTILITIES, true,  3, 0, 0),
         MEDIA_CONTROLS("media_controls","Кнопки музыки",   ModuleTab.UTILITIES, true,  3, 0, 0),
-        CAMERA_NOCLIP ("camera_noclip", "Camera NoClip",   ModuleTab.UTILITIES, false, 3, 0, 0);
+        CAMERA_NOCLIP ("camera_noclip", "Camera NoClip",   ModuleTab.UTILITIES, false, 3, 0, 0),
+        STREAMER_MODE ("streamer_mode", "Streamer Mode",   ModuleTab.UTILITIES, false, 3, 0, 0),
+        TOTEM_TRACKER ("totem_tracker", "Totem Tracker",   ModuleTab.UTILITIES, true,  3, 0, 0),
+        AUTO_RECONNECT("auto_reconnect","Auto Reconnect",  ModuleTab.UTILITIES, false, 3, 0, 0),
+        AUTO_RESPAWN  ("auto_respawn",  "Auto Respawn",    ModuleTab.UTILITIES, false, 3, 0, 0),
+        KW_HELPER     ("kw_helper",     "KW Helper",       ModuleTab.UTILITIES, true,  3, 0, 0),
+        COOLDOWN_ALERT("cooldown_alert","Cooldown Alert",  ModuleTab.UTILITIES, true,  3, 0, 0),
+        CHAT_COORDS   ("chat_coords",   "Коорд. другу",    ModuleTab.UTILITIES, true,  3, 0, 0),
+        AUTO_DEATH_WP ("auto_death_wp", "Death Waypoint",  ModuleTab.UTILITIES, true,  3, 0, 0),
+        QUICK_RECONNECT("quick_reconnect","Перезаход (Esc)",ModuleTab.UTILITIES, true,  3, 0, 0),
+        SHULKER_PREVIEW("shulker_preview","Шалкер превью", ModuleTab.UTILITIES, true,  3, 0, 0),
+        EXACT_DURABILITY("exact_durability","Точная прочность",ModuleTab.UTILITIES,true, 3, 0, 0),
+        CHAT_MENTION  ("chat_mention",  "Звук упоминания", ModuleTab.UTILITIES, true,  3, 0, 0),
+        CHAT_ANTISPAM ("chat_antispam", "Anti-Spam чат",   ModuleTab.UTILITIES, true,  3, 0, 0),
+        TAB_PING      ("tab_ping",      "Tab Ping (ms)",   ModuleTab.UTILITIES, true,  3, 0, 0);
 
         public final String key;
         public final String displayName;
@@ -183,6 +213,18 @@ public class VisualConfig {
     public static final ModuleSettings mediaHud   = ALL_SETTINGS[ModuleId.MEDIA_HUD.ordinal()];
     public static final ModuleSettings armorAlert = ALL_SETTINGS[ModuleId.ARMOR_ALERT.ordinal()];
     public static final ModuleSettings hitDistance = ALL_SETTINGS[ModuleId.HIT_DISTANCE.ordinal()];
+    public static final ModuleSettings pickupLogger = ALL_SETTINGS[ModuleId.PICKUP_LOGGER.ordinal()];
+    public static final ModuleSettings totemAlert  = ALL_SETTINGS[ModuleId.TOTEM_ALERT.ordinal()];
+    public static final ModuleSettings elytraAlert = ALL_SETTINGS[ModuleId.ELYTRA_ALERT.ordinal()];
+    public static final ModuleSettings lagAlert    = ALL_SETTINGS[ModuleId.LAG_ALERT.ordinal()];
+    public static final ModuleSettings combatLog   = ALL_SETTINGS[ModuleId.COMBAT_LOG_HUD.ordinal()];
+    public static final ModuleSettings killCounter = ALL_SETTINGS[ModuleId.KILL_COUNTER.ordinal()];
+    public static final ModuleSettings lowHpAlert  = ALL_SETTINGS[ModuleId.LOW_HP_ALERT.ordinal()];
+    public static final ModuleSettings pvpSupplies = ALL_SETTINGS[ModuleId.PVP_SUPPLIES.ordinal()];
+    public static final ModuleSettings offhandHud  = ALL_SETTINGS[ModuleId.OFFHAND_HUD.ordinal()];
+    public static final ModuleSettings fallAlert   = ALL_SETTINGS[ModuleId.FALL_ALERT.ordinal()];
+    public static final ModuleSettings fireworkAlert = ALL_SETTINGS[ModuleId.FIREWORK_ALERT.ordinal()];
+    public static final ModuleSettings hungerAlert = ALL_SETTINGS[ModuleId.HUNGER_ALERT.ordinal()];
     public static final ModuleSettings chunkHud   = ALL_SETTINGS[ModuleId.CHUNK_HUD.ordinal()];
     public static final ModuleSettings potionAlert = ALL_SETTINGS[ModuleId.POTION_ALERT.ordinal()];
 
@@ -253,6 +295,7 @@ public class VisualConfig {
     public static int aura3dStyle              = 0; // 0:Сферы, 1:Нимб, 2:Рога
     public static int aura3dColorIndex         = 0; // 0..6
     public static int hitbox3dColorIndex       = 0; // 0..6
+    public static int customFovPreset          = 1; // 0:0, 1:+10, 2:+20, 3:-10, 4:-15
     public static boolean noRenderVignette     = true;
     public static boolean noRenderPumpkin      = true;
     public static boolean noRenderPortal       = true;
@@ -283,8 +326,8 @@ public class VisualConfig {
     public static boolean muffleMinecart       = true;
     public static int activeProfileIndex       = 0; // 0:Основной, 1:PvP, 2:Стройка
 
-    private static final int[] BG_ALPHAS = { 0xDC, 0xFF, 0x99, 0x4D, 0x00 };
-    private static final String[] BG_LABELS = { "85%", "100%", "60%", "30%", "0%" };
+    private static final int[] BG_ALPHAS = { 0x78, 0xA8, 0x52, 0x30, 0x00 };
+    private static final String[] BG_LABELS = { "48%", "65%", "32%", "18%", "0%" };
 
     private static final int[] ACCENT_COLORS = {
             0xFFEA580C, // 0 Orange (KryticWorld)
@@ -314,7 +357,7 @@ public class VisualConfig {
 
     public static int getIslandBgColor() {
         int a = BG_ALPHAS[clampInt(bgAlphaPreset, 0, BG_ALPHAS.length - 1)];
-        return (a << 24) | 0x18181B;
+        return (a << 24) | 0x0A0D14;
     }
 
     public static String getBgAlphaLabel() { return BG_LABELS[clampInt(bgAlphaPreset, 0, BG_LABELS.length - 1)]; }
@@ -716,6 +759,26 @@ public class VisualConfig {
         return idx == 6 ? "Радуга" : ACCENT_LABELS[clampInt(idx, 0, 5)];
     }
 
+    public static float getCustomFovDelta() {
+        return switch (clampInt(customFovPreset, 0, 4)) {
+            case 1 -> 10f;
+            case 2 -> 20f;
+            case 3 -> -10f;
+            case 4 -> -15f;
+            default -> 0f;
+        };
+    }
+
+    public static String getCustomFovLabel() {
+        return switch (clampInt(customFovPreset, 0, 4)) {
+            case 1 -> "+10°";
+            case 2 -> "+20°";
+            case 3 -> "-10°";
+            case 4 -> "-15°";
+            default -> "0°";
+        };
+    }
+
     public static String getProfileName() {
         return PROFILE_NAMES[clampInt(activeProfileIndex, 0, 2)];
     }
@@ -846,6 +909,7 @@ public class VisualConfig {
             aura3dStyle             = clampInt(parseInt(props.getProperty("vis.aura3dStyle"), 0), 0, 2);
             aura3dColorIndex        = clampInt(parseInt(props.getProperty("vis.aura3dColorIndex"), 0), 0, 6);
             hitbox3dColorIndex      = clampInt(parseInt(props.getProperty("vis.hitbox3dColorIndex"), 0), 0, 6);
+            customFovPreset         = clampInt(parseInt(props.getProperty("vis.customFovPreset"), 1), 0, 4);
             noRenderVignette        = readBool(props, "vis.noRenderVignette", true);
             noRenderPumpkin         = readBool(props, "vis.noRenderPumpkin", true);
             noRenderPortal          = readBool(props, "vis.noRenderPortal", true);
@@ -939,6 +1003,7 @@ public class VisualConfig {
         props.setProperty("vis.aura3dStyle", String.valueOf(aura3dStyle));
         props.setProperty("vis.aura3dColorIndex", String.valueOf(aura3dColorIndex));
         props.setProperty("vis.hitbox3dColorIndex", String.valueOf(hitbox3dColorIndex));
+        props.setProperty("vis.customFovPreset", String.valueOf(customFovPreset));
         props.setProperty("vis.noRenderVignette", String.valueOf(noRenderVignette));
         props.setProperty("vis.noRenderPumpkin", String.valueOf(noRenderPumpkin));
         props.setProperty("vis.noRenderPortal", String.valueOf(noRenderPortal));

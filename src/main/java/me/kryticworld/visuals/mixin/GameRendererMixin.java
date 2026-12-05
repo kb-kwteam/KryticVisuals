@@ -27,9 +27,15 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void krytic$zoomFov(Camera camera, float tickProgress, boolean changingFov, CallbackInfoReturnable<Float> cir) {
+        float base = cir.getReturnValue();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CUSTOM_FOV)) {
+            base = Math.max(30.0f, Math.min(130.0f, base + VisualConfig.getCustomFovDelta()));
+        }
         float factor = VisualState.getZoomFovFactor(this.client);
         if (factor < 0.999f) {
-            cir.setReturnValue(Math.max(5.0f, cir.getReturnValue() * factor));
+            cir.setReturnValue(Math.max(5.0f, base * factor));
+        } else if (VisualConfig.isEnabled(VisualConfig.ModuleId.CUSTOM_FOV)) {
+            cir.setReturnValue(base);
         }
     }
 }

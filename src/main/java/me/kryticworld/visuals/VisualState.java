@@ -131,10 +131,14 @@ public class VisualState {
                         "§6[KryticVisuals] §fКоординаты смерти: §e" + x + ", " + y + ", " + z + " §7(" + dim + ")"
                 ));
             }
-            if (VisualConfig.isEnabled(VisualConfig.ModuleId.WAYPOINTS)) {
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.WAYPOINTS)
+                    || VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_DEATH_WP)) {
                 String dim = client.world.getRegistryKey().getValue().getPath();
                 waypoints.removeIf(w -> "Смерть".equals(w.name()));
                 waypoints.add(new Waypoint("Смерть", client.player.getX(), client.player.getY() + 1.0, client.player.getZ(), dim, 0xFFEF4444));
+                if (VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_DEATH_WP)) {
+                    showToast("Метка смерти сохранена");
+                }
             }
             sessionDeaths++;
         }
@@ -214,6 +218,13 @@ public class VisualState {
 
         // Damage Popups & Kill Effect tracking
         updateCombatVisuals(client);
+
+        // Remember current server for Auto Reconnect
+        if (client.getCurrentServerEntry() != null) {
+            lastServerInfo = client.getCurrentServerEntry();
+        }
+        updatePickupLogger(client, nowMs);
+        updateCooldownAlerts(client);
     }
 
     public static String getSessionDurationFormatted() {
@@ -528,8 +539,12 @@ public class VisualState {
             TrackedTarget tt = trackedTargets.get(living.getId());
             if (tt != null) tt.expireMs = lastHitmarkerMs + 6000L;
             if (VisualConfig.isEnabled(VisualConfig.ModuleId.HIT_SHOCKWAVE)) {
-                hitShockwaves.addLast(new HitShockwave(living.getX(), living.getY() + living.getHeight() * 0.55, living.getZ(), lastHitmarkerMs));
+                hitShockwaves.addLast(new HitShockwave(living.getX(), living.getY() + target.getHeight() * 0.55, living.getZ(), lastHitmarkerMs));
                 while (hitShockwaves.size() > 24) hitShockwaves.pollFirst();
+            }
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.COMBAT_LOG_HUD)) {
+                String tName = maskName(living.getName().getString(), MinecraftClient.getInstance());
+                addCombatLog("Удар: " + tName + String.format(" (%.1fm)", lastHitDist));
             }
         }
     }
@@ -588,6 +603,10 @@ public class VisualState {
                 tt.lastHp = curHp;
             }
             if (e.isDead() || curHp <= 0f) {
+                sessionKills++;
+                if (VisualConfig.isEnabled(VisualConfig.ModuleId.COMBAT_LOG_HUD)) {
+                    addCombatLog("Убит: " + maskName(e.getName().getString(), client));
+                }
                 if (VisualConfig.isEnabled(VisualConfig.ModuleId.KILL_EFFECT) && client.world != null) {
                     int style = VisualConfig.killEffectStyle;
                     killAnimations.addLast(new KillAnimation(e.getX(), e.getY(), e.getZ(), style, now));
@@ -734,5 +753,198 @@ public class VisualState {
             } catch (Throwable ignored) {
             }
         });
+    }
+
+    // ─── Streamer Mode, Pickup Logger, Totem Tracker & Auto Reconnect ──
+    public record PickupEntry(net.minecraft.item.ItemStack stack, int count, long timeMs) {}
+    private static final Deque<PickupEntry> pickupLog = new ArrayDeque<>();
+    private static final Map<net.minecraft.item.Item, Integer> prevInvCounts = new HashMap<>();
+    private static boolean invInitialized = false;
+    private static final Map<Integer, Integer> totemPopCounts = new HashMap<>();
+    private static net.minecraft.client.network.ServerInfo lastServerInfo = null;
+
+    public static String maskName(String raw, MinecraftClient client) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.STREAMER_MODE) || raw == null) return raw;
+        if (client != null && client.player != null) {
+            String self = client.player.getName().getString();
+            if (raw.equals(self)) return "KryticUser";
+        }
+        return "Игрок";
+    }
+
+    public static net.minecraft.client.network.ServerInfo getLastServerInfo() {
+        return lastServerInfo;
+    }
+
+    public static void onEntityTotemPop(Entity entity) {
+        if (entity == null) return;
+        long now = System.currentTimeMillis();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_POP_3D)) {
+            totemPop3ds.addLast(new TotemPop3D(entity.getX(), entity.getY() + entity.getHeight() * 0.5, entity.getZ(), now));
+            while (totemPop3ds.size() > 16) totemPop3ds.pollFirst();
+        }
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_TRACKER)) return;
+        int pops = totemPopCounts.merge(entity.getId(), 1, Integer::sum);
+        MinecraftClient mc = MinecraftClient.getInstance();
+        String name = maskName(entity.getName().getString(), mc);
+        showToast(name + " тотем! [x" + pops + "]");
+        addCombatLog("Тотем: " + name + " [x" + pops + "]");
+    }
+
+    public static int getTotemPopCount(int entityId) {
+        return totemPopCounts.getOrDefault(entityId, 0);
+    }
+
+    private static void updatePickupLogger(MinecraftClient client, long now) {
+        if (client.player == null || !VisualConfig.isEnabled(VisualConfig.ModuleId.PICKUP_LOGGER)) {
+            invInitialized = false;
+            prevInvCounts.clear();
+            pickupLog.clear();
+            return;
+        }
+        Map<net.minecraft.item.Item, Integer> cur = new HashMap<>();
+        Map<net.minecraft.item.Item, net.minecraft.item.ItemStack> samples = new HashMap<>();
+        var inv = client.player.getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            var st = inv.getStack(i);
+            if (!st.isEmpty()) {
+                cur.merge(st.getItem(), st.getCount(), Integer::sum);
+                samples.putIfAbsent(st.getItem(), st.copyWithCount(1));
+            }
+        }
+        if (invInitialized && client.currentScreen == null) {
+            for (var e : cur.entrySet()) {
+                int diff = e.getValue() - prevInvCounts.getOrDefault(e.getKey(), 0);
+                if (diff > 0) {
+                    pickupLog.addLast(new PickupEntry(samples.get(e.getKey()), diff, now));
+                    while (pickupLog.size() > 5) pickupLog.pollFirst();
+                }
+            }
+        }
+        prevInvCounts.clear();
+        prevInvCounts.putAll(cur);
+        invInitialized = true;
+        while (!pickupLog.isEmpty() && now - pickupLog.peekFirst().timeMs() > 3500L) {
+            pickupLog.pollFirst();
+        }
+    }
+
+    public static Deque<PickupEntry> getPickupLog() {
+        long now = System.currentTimeMillis();
+        while (!pickupLog.isEmpty() && now - pickupLog.peekFirst().timeMs() > 3500L) {
+            pickupLog.pollFirst();
+        }
+        return pickupLog;
+    }
+
+    // ─── Combat Log, Cooldown Alert, KW Helper & Coords Share ───────────
+    private static final Deque<String> combatLogEntries = new ArrayDeque<>();
+    private static boolean prevPearlCd = false, prevGappleCd = false, prevShieldCd = false;
+
+    public static void addCombatLog(String line) {
+        combatLogEntries.addLast(line);
+        while (combatLogEntries.size() > 5) combatLogEntries.pollFirst();
+    }
+
+    public static Deque<String> getCombatLogEntries() {
+        return combatLogEntries;
+    }
+
+    private static void updateCooldownAlerts(MinecraftClient client) {
+        if (client.player == null || !VisualConfig.isEnabled(VisualConfig.ModuleId.COOLDOWN_ALERT)) {
+            prevPearlCd = false; prevGappleCd = false; prevShieldCd = false;
+            return;
+        }
+        var cm = client.player.getItemCooldownManager();
+        boolean pearl = cm.isCoolingDown(net.minecraft.item.Items.ENDER_PEARL.getDefaultStack());
+        boolean gapple = cm.isCoolingDown(net.minecraft.item.Items.ENCHANTED_GOLDEN_APPLE.getDefaultStack());
+        boolean shield = cm.isCoolingDown(net.minecraft.item.Items.SHIELD.getDefaultStack());
+
+        if (prevPearlCd && !pearl) notifyCooldownReady(client, "Жемчуг готов!");
+        if (prevGappleCd && !gapple) notifyCooldownReady(client, "Чарка готова!");
+        if (prevShieldCd && !shield) notifyCooldownReady(client, "Щит готов!");
+
+        prevPearlCd = pearl; prevGappleCd = gapple; prevShieldCd = shield;
+    }
+
+    private static void notifyCooldownReady(MinecraftClient client, String msg) {
+        showToast(msg);
+        if (client.player != null) {
+            client.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.55f, 1.35f);
+        }
+    }
+
+    public static void runServerCommand(String cmd) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null && mc.player.networkHandler != null) {
+            String clean = cmd.startsWith("/") ? cmd.substring(1) : cmd;
+            mc.player.networkHandler.sendChatCommand(clean);
+            showToast("Команда: /" + clean);
+        }
+    }
+
+    public static void sendCoordsToChat() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null && mc.player.networkHandler != null) {
+            String msg = String.format("Мои координаты: X:%d Y:%d Z:%d",
+                    mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
+            mc.player.networkHandler.sendChatMessage(msg);
+            showToast("Координаты отправлены!");
+        }
+    }
+
+    // ─── Kill Counter, Totem Pop 3D, Block Place 3D, Chat Filter/Mention ─
+    private static int sessionKills = 0;
+    public static int getSessionKills() { return sessionKills; }
+
+    public record TotemPop3D(double x, double y, double z, long timeMs) {}
+    public record BlockPlaceAnim(int x, int y, int z, long timeMs) {}
+    private static final Deque<TotemPop3D> totemPop3ds = new ArrayDeque<>();
+    private static final Deque<BlockPlaceAnim> blockPlaceAnims = new ArrayDeque<>();
+    private static final Map<String, Long> recentChatTimes = new HashMap<>();
+
+    public static void onBlockPlaced(net.minecraft.util.math.BlockPos pos) {
+        if (pos == null || !VisualConfig.isEnabled(VisualConfig.ModuleId.BLOCK_PLACE_ANIM)) return;
+        blockPlaceAnims.addLast(new BlockPlaceAnim(pos.getX(), pos.getY(), pos.getZ(), System.currentTimeMillis()));
+        while (blockPlaceAnims.size() > 24) blockPlaceAnims.pollFirst();
+    }
+
+    public static Deque<TotemPop3D> getTotemPop3ds() {
+        long now = System.currentTimeMillis();
+        while (!totemPop3ds.isEmpty() && now - totemPop3ds.peekFirst().timeMs() > 1100L) totemPop3ds.pollFirst();
+        return totemPop3ds;
+    }
+
+    public static Deque<BlockPlaceAnim> getBlockPlaceAnims() {
+        long now = System.currentTimeMillis();
+        while (!blockPlaceAnims.isEmpty() && now - blockPlaceAnims.peekFirst().timeMs() > 360L) blockPlaceAnims.pollFirst();
+        return blockPlaceAnims;
+    }
+
+    public static boolean checkIncomingChatAllowed(String raw) {
+        if (raw == null || raw.isBlank()) return true;
+        long now = System.currentTimeMillis();
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_MENTION) && mc != null && mc.player != null) {
+            String nick = mc.player.getName().getString();
+            if (!nick.isEmpty() && raw.toLowerCase().contains(nick.toLowerCase()) && !raw.startsWith("<" + nick + ">")) {
+                mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 0.7f, 1.4f);
+                showToast("Вас упомянули в чате!");
+            }
+        }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_ANTISPAM)) {
+            String norm = raw.trim().replaceAll("\\s+", " ");
+            Long prev = recentChatTimes.get(norm);
+            recentChatTimes.put(norm, now);
+            if (recentChatTimes.size() > 64) {
+                recentChatTimes.entrySet().removeIf(en -> now - en.getValue() > 8000L);
+            }
+            if (prev != null && now - prev < 6000L) {
+                return false;
+            }
+        }
+        return true;
     }
 }

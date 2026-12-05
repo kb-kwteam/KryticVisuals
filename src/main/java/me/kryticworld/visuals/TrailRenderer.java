@@ -318,11 +318,14 @@ public class TrailRenderer {
                 }
             }
 
-            // 5. 3D Waypoints
-            if (VisualConfig.isEnabled(VisualConfig.ModuleId.WAYPOINTS) && client.world != null) {
+            // 5. 3D Waypoints (incl. Auto Death Waypoint)
+            boolean showWps = VisualConfig.isEnabled(VisualConfig.ModuleId.WAYPOINTS);
+            boolean showDeathWp = VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_DEATH_WP);
+            if ((showWps || showDeathWp) && client.world != null) {
                 String curDim = client.world.getRegistryKey().getValue().getPath();
                 var camRot = context.worldState().cameraRenderState.orientation;
                 for (VisualState.Waypoint wp : VisualState.getWaypoints()) {
+                    if (!showWps && !"Смерть".equals(wp.name())) continue;
                     if (!curDim.equals(wp.dim())) continue;
                     double dx = wp.x() - camPos.x;
                     double dy = wp.y() - camPos.y;

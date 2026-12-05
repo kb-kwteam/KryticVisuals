@@ -3,17 +3,23 @@ package me.kryticworld.visuals.mixin;
 import me.kryticworld.visuals.VisualConfig;
 import me.kryticworld.visuals.VisualState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.BlockItem;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerInteractionManager.class)
 public class ClientPlayerInteractionManagerMixin {
@@ -51,6 +57,19 @@ public class ClientPlayerInteractionManagerMixin {
             double vy = Math.random() * 0.25;
             double vz = (Math.random() - 0.5) * 0.25;
             client.world.addParticleClient(particle, px, py, pz, vx, vy, vz);
+        }
+    }
+
+    @Inject(method = "interactBlock", at = @At("RETURN"))
+    private void krytic$onInteractBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult,
+                                        CallbackInfoReturnable<ActionResult> cir) {
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.BLOCK_PLACE_ANIM)
+                && cir.getReturnValue() != null
+                && cir.getReturnValue().isAccepted()
+                && player != null
+                && player.getStackInHand(hand).getItem() instanceof BlockItem
+                && hitResult != null) {
+            VisualState.onBlockPlaced(hitResult.getBlockPos().offset(hitResult.getSide()));
         }
     }
 }

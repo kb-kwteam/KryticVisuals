@@ -226,6 +226,55 @@ public class Extra3DRenderer {
             });
             matrices.pop();
         }
+
+        // 6. Totem Pop 3D
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_POP_3D)) {
+            var pops = VisualState.getTotemPop3ds();
+            for (VisualState.TotemPop3D tp : pops) {
+                float t = Math.min(1f, (now - tp.timeMs()) / 1100.0f);
+                float ease = 1f - (1f - t) * (1f - t);
+                int alpha = Math.round(240 * (1f - t));
+                if (alpha <= 2) continue;
+
+                float tx = (float) (tp.x() - camPos.x);
+                float ty = (float) (tp.y() - camPos.y);
+                float tz = (float) (tp.z() - camPos.z);
+
+                KillEffectRenderer.drawBillboard(context, matrices, glowTex, camRot, tx, ty + ease * 0.6f, tz, 1.35f, 251, 191, 36, alpha / 2);
+
+                matrices.push();
+                matrices.translate(tx, ty, tz);
+                context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                    float r1 = 0.25f + ease * 1.85f;
+                    KillEffectRenderer.drawSoftRing3D(vc, entry, 0f, -0.35f + ease * 0.5f, 0f, Math.max(0.05f, r1 - 0.26f), r1, 251, 191, 36, alpha, 32);
+                    KillEffectRenderer.drawSoftRing3D(vc, entry, 0f, 0.25f + ease * 0.8f, 0f, Math.max(0.04f, r1 * 0.65f - 0.18f), r1 * 0.65f, 34, 197, 94, alpha, 28);
+                    KillEffectRenderer.drawSphere3D(vc, entry, 0f, ease * 1.1f, 0f, 0.20f * (1f - t * 0.45f), 8, 12, 254, 240, 138, alpha);
+                });
+                matrices.pop();
+            }
+        }
+
+        // 7. Block Place 3D Animation
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.BLOCK_PLACE_ANIM)) {
+            var anims = VisualState.getBlockPlaceAnims();
+            if (!anims.isEmpty()) {
+                matrices.push();
+                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+                context.commandQueue().submitCustom(matrices, RenderLayers.entityTranslucentEmissive(whiteTex), (entry, vc) -> {
+                    for (VisualState.BlockPlaceAnim bp : anims) {
+                        float t = Math.min(1f, (now - bp.timeMs()) / 360.0f);
+                        float ease = 1f - (1f - t) * (1f - t);
+                        int a = Math.round(135 * (1f - t));
+                        if (a <= 2) continue;
+                        float pad = 0.015f + (1f - ease) * 0.28f;
+                        float cx = bp.x() + 0.5f, cy = bp.y() + 0.5f, cz = bp.z() + 0.5f;
+                        float hs = 0.5f + pad;
+                        KillEffectRenderer.drawBox3D(vc, entry, cx, cy, cz, hs, hs, hs, ar, ag, ab, a);
+                    }
+                });
+                matrices.pop();
+            }
+        }
     }
 
     private static void drawEdge(net.minecraft.client.render.VertexConsumer vc, MatrixStack.Entry entry,

@@ -98,6 +98,18 @@ public class HudRenderer {
         if (VisualConfig.hitDistance.enabled)renderHitDistancePill(context, client);
         if (VisualConfig.chunkHud.enabled)   renderChunkPill(context, client);
         if (VisualConfig.potionAlert.enabled)renderPotionAlert(context, client);
+        if (VisualConfig.pickupLogger.enabled) renderPickupLogger(context, client);
+        if (VisualConfig.totemAlert.enabled) renderTotemAlert(context, client);
+        if (VisualConfig.elytraAlert.enabled) renderElytraAlert(context, client);
+        if (VisualConfig.lagAlert.enabled)   renderLagAlert(context, client);
+        if (VisualConfig.combatLog.enabled)  renderCombatLog(context, client);
+        if (VisualConfig.killCounter.enabled)renderKillCounter(context, client);
+        if (VisualConfig.lowHpAlert.enabled) renderLowHpAlert(context, client);
+        if (VisualConfig.pvpSupplies.enabled)renderPvpSupplies(context, client);
+        if (VisualConfig.offhandHud.enabled) renderOffhandHud(context, client);
+        if (VisualConfig.fallAlert.enabled)  renderFallAlert(context, client);
+        if (VisualConfig.fireworkAlert.enabled) renderFireworkAlert(context, client);
+        if (VisualConfig.hungerAlert.enabled)renderHungerAlert(context, client);
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.HITMARKER)) renderHitmarker(context);
 
         if (client.currentScreen instanceof ChatScreen) {
@@ -299,6 +311,36 @@ public class HudRenderer {
                 baseW = 118;
                 baseH = 18;
             }
+            case PICKUP_LOGGER -> {
+                int count = Math.max(1, VisualState.getPickupLog().size());
+                baseW = 128;
+                baseH = 18 + count * 16;
+            }
+            case TOTEM_ALERT, ELYTRA_ALERT, LAG_ALERT -> {
+                baseW = 126;
+                baseH = 18;
+            }
+            case COMBAT_LOG_HUD -> {
+                int count = Math.max(1, VisualState.getCombatLogEntries().size());
+                baseW = 132;
+                baseH = 18 + count * 12;
+            }
+            case KILL_COUNTER -> {
+                baseW = hudWidth("Kills: 10 (10.0)") + 16;
+                baseH = 18;
+            }
+            case LOW_HP_ALERT, FALL_ALERT, FIREWORK_ALERT, HUNGER_ALERT -> {
+                baseW = 124;
+                baseH = 18;
+            }
+            case PVP_SUPPLIES -> {
+                baseW = 148;
+                baseH = 22;
+            }
+            case OFFHAND_HUD -> {
+                baseW = 36;
+                baseH = 22;
+            }
             default -> {
                 baseW = 0; baseH = 0;
             }
@@ -327,7 +369,7 @@ public class HudRenderer {
         int padX = compact ? 8 : 11;
         boolean dividers = !compact;
 
-        String nick = client.player.getName().getString();
+        String nick = VisualState.maskName(client.player.getName().getString(), client);
         String pingNum = String.valueOf(getPing(client));
         String fpsNum = String.valueOf(client.getCurrentFps());
 
@@ -583,7 +625,7 @@ public class HudRenderer {
             context.drawTexture(RenderPipelines.GUI_TEXTURED, KV_ICON, 10, 12, 0f, 0f, 16, 16, 16, 16);
         }
 
-        String name = SmoothFontRenderer.trimToWidth(target.getName().getString(), 72, SmoothFontRenderer.SIZE_REGULAR);
+        String name = SmoothFontRenderer.trimToWidth(VisualState.maskName(target.getName().getString(), client), 72, SmoothFontRenderer.SIZE_REGULAR);
         drawHudText(context, name, 36, 5, TEXT_WHITE);
 
         float hp = Math.max(0f, target.getHealth() + target.getAbsorptionAmount());
@@ -623,8 +665,9 @@ public class HudRenderer {
         }
 
         double dist = Math.sqrt(client.player.squaredDistanceTo(target));
-        String distText = String.format("%.1fm", dist);
-        SmoothFontRenderer.drawString(context, distText, 36, 26, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        int pops = VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_TRACKER) ? VisualState.getTotemPopCount(target.getId()) : 0;
+        String distText = pops > 0 ? String.format("%.1fm • T:%d", dist, pops) : String.format("%.1fm", dist);
+        SmoothFontRenderer.drawString(context, distText, 36, 26, pops > 0 ? 0xFFFBBF24 : TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
 
         // Compact target armor icons on bottom right
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -853,12 +896,14 @@ public class HudRenderer {
             }
         }
 
-        int aBg = Math.round(0xE8 * alpha);
-        int bgCol = (aBg << 24) | 0x16161C;
-        int borderCol = (Math.round(0xAA * alpha) << 24) | (VisualConfig.getAccentColor() & 0x00FFFFFF);
+        int aBg = Math.round(0x8C * alpha);
+        int bgCol = (aBg << 24) | 0x0A0D14;
+        int borderCol = (Math.round(0x66 * alpha) << 24) | (VisualConfig.getAccentColor() & 0x00FFFFFF);
+        int glassRim = (Math.round(0x28 * alpha) << 24) | 0xFFFFFF;
         int textCol = (Math.round(0xFF * alpha) << 24) | 0xF8FAFC;
 
         drawRoundedRect(context, tx, ty, tw, th, 11, bgCol);
+        drawRoundedOutline(context, tx, ty, tw, th, 11, glassRim);
         drawRoundedOutline(context, tx, ty, tw, th, 11, borderCol);
         context.drawTexture(RenderPipelines.GUI_TEXTURED, KV_ICON, tx + 8, ty + 4, 0f, 0f, 14, 14, 14, 14);
         drawHudTextCentered(context, msg, tx + 26, ty, th, textCol);
@@ -879,30 +924,28 @@ public class HudRenderer {
         int bg = VisualConfig.getIslandBgColor();
         int style = VisualConfig.hudStyle; // 0:Стекло, 1:Неон, 2:Минимал, 3:Прозрачн
         int alpha = (bg >>> 24) & 0xFF;
+        int accent = VisualConfig.getAccentColor() & 0x00FFFFFF;
 
-        if (style == 3) { // Прозрачный
-            drawRoundedRect(context, x, y, w, h, r, (Math.min(0x45, alpha) << 24) | (bg & 0x00FFFFFF));
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x16FFFFFF);
+        if (style == 3) { // Прозрачный (ультра-лёгкий Pulse-стиль)
+            drawRoundedRect(context, x, y, w, h, r, (Math.min(0x32, alpha) << 24) | 0x0A0D14);
+            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x26FFFFFF);
             return;
         }
 
-        if (alpha > 12 && style != 2) {
-            int shA = Math.min(0x48, alpha / 3);
-            drawRoundedRect(context, x + 1, y + 2, w, h, r, shA << 24);
+        if (alpha > 10 && style != 2) {
+            int shA = Math.min(0x28, alpha / 4);
+            drawRoundedRect(context, x + 1, y + 1, w, h, r, shA << 24);
         }
         drawRoundedRect(context, x, y, w, h, r, bg);
-        if (alpha > 12) {
-            int accent = VisualConfig.getAccentColor() & 0x00FFFFFF;
-            if (style == 1) { // Неон
-                SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0x88 << 24) | accent);
-            } else if (style == 2) { // Минимал
-                SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x14FFFFFF);
-            } else { // Стекло
-                SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x22FFFFFF);
-                if (w > 24 && h > 16) {
-                    SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0x1A << 24) | accent);
-                }
-            }
+
+        if (style == 1) { // Неон (тонкая светящаяся акцентная обводка + мягкий ореол)
+            SmoothUiRenderer.drawRoundedOutline(context, x - 1, y - 1, w + 2, h + 2, r + 1, (0x24 << 24) | accent);
+            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0xAA << 24) | accent);
+        } else if (style == 2) { // Минимал
+            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x1AFFFFFF);
+        } else { // Стекло (как PulseVisuals: полупрозрачный тёмный фон + тончайшая 1px обводка)
+            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x2CFFFFFF);
+            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0x34 << 24) | accent);
         }
     }
 
@@ -1033,7 +1076,7 @@ public class HudRenderer {
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, 132, 54, 8);
         drawHudText(context, "KryticWorld", 34, 4, VisualConfig.getAccentColor());
-        drawHudText(context, "Игрок: " + client.player.getName().getString(), 8, 18, TEXT_WHITE);
+        drawHudText(context, "Игрок: " + VisualState.maskName(client.player.getName().getString(), client), 8, 18, TEXT_WHITE);
         drawHudText(context, "Пинг: " + getPing(client) + " ms", 8, 30, TEXT_MUTED);
         context.getMatrices().popMatrix();
     }
@@ -1421,6 +1464,297 @@ public class HudRenderer {
         drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
 
         context.getMatrices().popMatrix();
+    }
+
+    private static void renderPickupLogger(DrawContext context, MinecraftClient client) {
+        var logs = VisualState.getPickupLog();
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (logs.isEmpty() && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.PICKUP_LOGGER, client);
+        float scale = VisualConfig.pickupLogger.getScale();
+        int baseW = 128;
+        int rows = Math.max(1, logs.size());
+        int baseH = 18 + rows * 16;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawHudText(context, "Подобрано", 7, 4, VisualConfig.getAccentColor());
+
+        if (logs.isEmpty()) {
+            drawHudText(context, "+1 Предмет", 7, 20, TEXT_MUTED);
+        } else {
+            int y = 18;
+            for (VisualState.PickupEntry pe : logs) {
+                context.getMatrices().pushMatrix();
+                context.getMatrices().translate(6, y);
+                context.getMatrices().scale(0.8f, 0.8f);
+                context.drawItem(pe.stack(), 0, 0);
+                context.getMatrices().popMatrix();
+                String itemName = SmoothFontRenderer.trimToWidth(pe.stack().getName().getString(), 70, SmoothFontRenderer.SIZE_SMALL);
+                SmoothFontRenderer.drawCenteredY(context, "+" + pe.count() + " " + itemName, 22, y, 14, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
+                y += 16;
+            }
+        }
+
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderTotemAlert(DrawContext context, MinecraftClient client) {
+        int totems = countTotems(client);
+        boolean hasOffhand = client.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING);
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if ((hasOffhand && totems > 1) && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.TOTEM_ALERT, client);
+        float scale = VisualConfig.totemAlert.getScale();
+        int baseW = 126, baseH = 18;
+        String msg = !hasOffhand ? "! Нет тотема в руке !" : "! Мало тотемов: " + totems + " !";
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC7F1D1D);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderElytraAlert(DrawContext context, MinecraftClient client) {
+        ItemStack chest = client.player.getEquippedStack(EquipmentSlot.CHEST);
+        boolean warn = chest.isOf(Items.ELYTRA) && chest.isDamageable()
+                && ((chest.getMaxDamage() - chest.getDamage()) / (float) Math.max(1, chest.getMaxDamage())) < 0.15f;
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (!warn && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.ELYTRA_ALERT, client);
+        float scale = VisualConfig.elytraAlert.getScale();
+        int baseW = 126, baseH = 18;
+        String msg = "! Элитры < 15% !";
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC78350F);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderLagAlert(DrawContext context, MinecraftClient client) {
+        double tps = VisualState.getEstimatedTps();
+        int ping = getPing(client);
+        boolean warn = tps < 16.0 || ping > 180;
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (!warn && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.LAG_ALERT, client);
+        float scale = VisualConfig.lagAlert.getScale();
+        int baseW = 126, baseH = 18;
+        String msg = ping > 180 ? ("! Пинг: " + ping + "ms !") : String.format("! TPS: %.1f !", tps);
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC7C2D12);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF97316);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFED7AA);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderCombatLog(DrawContext context, MinecraftClient client) {
+        var entries = VisualState.getCombatLogEntries();
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (entries.isEmpty() && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.COMBAT_LOG_HUD, client);
+        float scale = VisualConfig.combatLog.getScale();
+        int baseW = 132;
+        int rows = Math.max(1, entries.size());
+        int baseH = 18 + rows * 12;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawHudText(context, "Combat Log", 7, 4, VisualConfig.getAccentColor());
+
+        if (entries.isEmpty()) {
+            SmoothFontRenderer.drawString(context, "Нет событий", 7, 17, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        } else {
+            int y = 17;
+            for (String line : entries) {
+                String trimmed = SmoothFontRenderer.trimToWidth(line, baseW - 14f, SmoothFontRenderer.SIZE_SMALL);
+                SmoothFontRenderer.drawString(context, trimmed, 7, y, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
+                y += 12;
+            }
+        }
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderKillCounter(DrawContext context, MinecraftClient client) {
+        int kills = VisualState.getSessionKills();
+        int deaths = Math.max(1, VisualState.getSessionDeaths());
+        double kd = kills / (double) deaths;
+        String text = String.format("Kills: %d (%.1f)", kills, kd);
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.KILL_COUNTER, client);
+        float scale = VisualConfig.killCounter.getScale();
+        int baseW = hudWidth(text) + 16;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, 18, 8);
+        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderLowHpAlert(DrawContext context, MinecraftClient client) {
+        float hp = client.player.getHealth();
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (hp > 6.0f && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.LOW_HP_ALERT, client);
+        float scale = VisualConfig.lowHpAlert.getScale();
+        int baseW = 124, baseH = 18;
+        String msg = String.format("! LOW HP: %.1f !", hp);
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA7F1D1D);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderPvpSupplies(DrawContext context, MinecraftClient client) {
+        int totems = countItem(client, Items.TOTEM_OF_UNDYING);
+        int gapples = countItem(client, Items.GOLDEN_APPLE) + countItem(client, Items.ENCHANTED_GOLDEN_APPLE);
+        int pearls = countItem(client, Items.ENDER_PEARL);
+        int arrows = countItem(client, Items.ARROW) + countItem(client, Items.TIPPED_ARROW) + countItem(client, Items.SPECTRAL_ARROW);
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.PVP_SUPPLIES, client);
+        float scale = VisualConfig.pvpSupplies.getScale();
+        int baseW = 148, baseH = 22;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 9);
+
+        Item[] icons = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
+        int[] counts = {totems, gapples, pearls, arrows};
+        int x = 6;
+        for (int i = 0; i < 4; i++) {
+            context.getMatrices().pushMatrix();
+            context.getMatrices().translate(x, 4);
+            context.getMatrices().scale(0.8f, 0.8f);
+            context.drawItem(icons[i].getDefaultStack(), 0, 0);
+            context.getMatrices().popMatrix();
+            SmoothFontRenderer.drawCenteredY(context, String.valueOf(counts[i]), x + 15, 0, baseH,
+                    counts[i] > 0 ? TEXT_WHITE : TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+            x += 36;
+        }
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderOffhandHud(DrawContext context, MinecraftClient client) {
+        ItemStack off = client.player.getOffHandStack();
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (off.isEmpty() && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.OFFHAND_HUD, client);
+        float scale = VisualConfig.offhandHud.getScale();
+        int baseW = 36, baseH = 22;
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        if (!off.isEmpty()) {
+            context.getMatrices().pushMatrix();
+            context.getMatrices().translate(4, 3);
+            context.getMatrices().scale(0.9f, 0.9f);
+            context.drawItem(off, 0, 0);
+            context.getMatrices().popMatrix();
+            int total = countItem(client, off.getItem());
+            SmoothFontRenderer.drawCenteredY(context, String.valueOf(total), 21, 0, baseH, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
+        } else {
+            SmoothFontRenderer.drawCenteredY(context, "—", 14, 0, baseH, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        }
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderFallAlert(DrawContext context, MinecraftClient client) {
+        boolean warn = client.player.fallDistance > 4.5f && !client.player.isGliding();
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (!warn && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.FALL_ALERT, client);
+        float scale = VisualConfig.fallAlert.getScale();
+        int baseW = 124, baseH = 18;
+        String msg = String.format("! ПАДЕНИЕ: %.0fm !", client.player.fallDistance);
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA7F1D1D);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderFireworkAlert(DrawContext context, MinecraftClient client) {
+        int fw = countItem(client, Items.FIREWORK_ROCKET);
+        boolean warn = client.player.isGliding() && fw < 4;
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (!warn && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.FIREWORK_ALERT, client);
+        float scale = VisualConfig.fireworkAlert.getScale();
+        int baseW = 124, baseH = 18;
+        String msg = "! Фейерверки: " + fw + " !";
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA78350F);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        context.getMatrices().popMatrix();
+    }
+
+    private static void renderHungerAlert(DrawContext context, MinecraftClient client) {
+        int food = client.player.getHungerManager().getFoodLevel();
+        boolean warn = food <= 6;
+        boolean inChat = client.currentScreen instanceof ChatScreen;
+        if (!warn && !inChat) return;
+
+        Bounds b = getModuleBounds(VisualConfig.ModuleId.HUNGER_ALERT, client);
+        float scale = VisualConfig.hungerAlert.getScale();
+        int baseW = 124, baseH = 18;
+        String msg = "! Мало еды: " + food + "/20 !";
+
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(b.x, b.y);
+        context.getMatrices().scale(scale, scale);
+        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA78350F);
+        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
+        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        context.getMatrices().popMatrix();
+    }
+
+    private static int countItem(MinecraftClient client, Item item) {
+        int count = 0;
+        for (int i = 0; i < client.player.getInventory().size(); i++) {
+            ItemStack s = client.player.getInventory().getStack(i);
+            if (s.isOf(item)) count += s.getCount();
+        }
+        return count;
     }
 
     public static void drawRoundedRect(DrawContext context, int x, int y, int w, int h, int r, int color) {

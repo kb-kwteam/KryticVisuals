@@ -33,6 +33,18 @@ public abstract class ChatHudMixin {
         }
     }
 
+    @Inject(
+            method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void krytic$antiSpamAndMention(Text message, net.minecraft.network.message.MessageSignatureData sig,
+                                           net.minecraft.client.gui.hud.MessageIndicator indicator, CallbackInfo ci) {
+        if (message != null && !me.kryticworld.visuals.VisualState.checkIncomingChatAllowed(message.getString())) {
+            ci.cancel();
+        }
+    }
+
     @ModifyVariable(
             method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V",
             at = @At("HEAD"),
