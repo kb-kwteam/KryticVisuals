@@ -594,7 +594,7 @@ public class KryticMenuScreen extends Screen {
             drawScrollbar(context, sx + sw - 7, listTop, visibleH, totalH, sideScroll, maxScroll, accent, draggingSideScrollbar);
         }
 
-        String footer = "Колёсико — пролистать";
+        String footer = "ЛКМ: изм. • ПКМ: список • Колесо";
         SmoothFontRenderer.drawCenteredY(context, footer, sx + 10, sy + sh - 19, 15, 0xFF64748B, SmoothFontRenderer.SIZE_SMALL);
     }
 
@@ -655,6 +655,8 @@ public class KryticMenuScreen extends Screen {
             list.add(SettingEntry.sizeBar(id));
             switch (id) {
                 case ISLAND -> {
+                    list.add(SettingEntry.cycle("hud_isl_st", "Стиль Island", VisualConfig::getIslandStyleLabel,
+                            () -> VisualConfig.islandStyle = (VisualConfig.islandStyle + 1) % 3));
                     list.add(SettingEntry.toggle("hud_nick", "Ник и скин", () -> VisualConfig.islandShowNick,
                             () -> VisualConfig.islandShowNick = !VisualConfig.islandShowNick));
                     list.add(SettingEntry.toggle("hud_ping", "Показывать пинг", () -> VisualConfig.islandShowPing,
@@ -669,10 +671,22 @@ public class KryticMenuScreen extends Screen {
                             () -> VisualConfig.coordsShowDirection = !VisualConfig.coordsShowDirection));
                     list.add(SettingEntry.toggle("hud_compact_xyz", "Компакт. XYZ", () -> VisualConfig.coordsCompact,
                             () -> VisualConfig.coordsCompact = !VisualConfig.coordsCompact));
+                    list.add(SettingEntry.toggle("hud_xyz_y", "Показывать Y", () -> VisualConfig.coordsShowY,
+                            () -> VisualConfig.coordsShowY = !VisualConfig.coordsShowY));
+                    list.add(SettingEntry.toggle("hud_xyz_neth", "Ад/Верх (/8)", () -> VisualConfig.coordsShowNether,
+                            () -> VisualConfig.coordsShowNether = !VisualConfig.coordsShowNether));
                 }
-                case ARMOR -> list.add(SettingEntry.toggle("hud_armor_ex", "Точная прочность", () -> VisualConfig.armorShowExact,
-                        () -> VisualConfig.armorShowExact = !VisualConfig.armorShowExact));
+                case ARMOR -> {
+                    list.add(SettingEntry.toggle("hud_arm_horiz", "Горизонт. (Pulse)", () -> VisualConfig.armorHorizontal,
+                            () -> VisualConfig.armorHorizontal = !VisualConfig.armorHorizontal));
+                    list.add(SettingEntry.toggle("hud_arm_bar", "Полоса прочности", () -> VisualConfig.armorShowDurabilityBar,
+                            () -> VisualConfig.armorShowDurabilityBar = !VisualConfig.armorShowDurabilityBar));
+                    list.add(SettingEntry.toggle("hud_armor_ex", "Точная прочность", () -> VisualConfig.armorShowExact,
+                            () -> VisualConfig.armorShowExact = !VisualConfig.armorShowExact));
+                }
                 case KEYSTROKES -> {
+                    list.add(SettingEntry.toggle("hud_ks_fade", "Плавное затухание", () -> VisualConfig.keystrokesSmoothFade,
+                            () -> VisualConfig.keystrokesSmoothFade = !VisualConfig.keystrokesSmoothFade));
                     list.add(SettingEntry.toggle("hud_clicks", "Клик LMB / RMB", () -> VisualConfig.keystrokesShowClicks,
                             () -> VisualConfig.keystrokesShowClicks = !VisualConfig.keystrokesShowClicks));
                     list.add(SettingEntry.toggle("hud_ks_cps", "CPS на кнопках", () -> VisualConfig.keystrokesShowCps,
@@ -682,23 +696,187 @@ public class KryticMenuScreen extends Screen {
                 }
                 case SCOREBOARD -> list.add(SettingEntry.toggle("hud_sb_num", "Скрыть числа", () -> VisualConfig.scoreboardHideNumbers,
                         () -> VisualConfig.scoreboardHideNumbers = !VisualConfig.scoreboardHideNumbers));
-                case BOSSBAR -> list.add(SettingEntry.info("hud_bb_info", "Стиль", () -> "Krytic"));
+                case BOSSBAR -> {
+                    list.add(SettingEntry.cycle("hud_bb_st", "Стиль полосы",
+                            () -> VisualConfig.bossbarStyle == 0 ? "Градиент" : (VisualConfig.bossbarStyle == 1 ? "Стекло" : "Неон"),
+                            () -> VisualConfig.bossbarStyle = (VisualConfig.bossbarStyle + 1) % 3));
+                    list.add(SettingEntry.cycle("hud_bb_cnt", "Макс. боссбаров",
+                            () -> String.valueOf(VisualConfig.bossbarMaxCount),
+                            () -> VisualConfig.bossbarMaxCount = (VisualConfig.bossbarMaxCount % 3) + 1));
+                }
                 case POTIONS -> {
                     list.add(SettingEntry.toggle("hud_potions", "Всегда виден", () -> VisualConfig.potionsAlwaysShow,
                             () -> VisualConfig.potionsAlwaysShow = !VisualConfig.potionsAlwaysShow));
                     list.add(SettingEntry.toggle("hud_potions_bars", "Полосы длительности", () -> VisualConfig.potionsShowBars,
                             () -> VisualConfig.potionsShowBars = !VisualConfig.potionsShowBars));
+                    list.add(SettingEntry.toggle("hud_potions_ico", "Цветные точки", () -> VisualConfig.potionsShowIcons,
+                            () -> VisualConfig.potionsShowIcons = !VisualConfig.potionsShowIcons));
                 }
                 case TARGET_HUD -> {
                     list.add(SettingEntry.toggle("hud_tgt_hp", "Цифры HP", () -> VisualConfig.targetShowHpNumbers,
                             () -> VisualConfig.targetShowHpNumbers = !VisualConfig.targetShowHpNumbers));
+                    list.add(SettingEntry.toggle("hud_tgt_win", "Бейдж WIN / LOSE", () -> VisualConfig.targetShowWinBadge,
+                            () -> VisualConfig.targetShowWinBadge = !VisualConfig.targetShowWinBadge));
+                    list.add(SettingEntry.toggle("hud_tgt_arm", "Броня цели", () -> VisualConfig.targetShowArmor,
+                            () -> VisualConfig.targetShowArmor = !VisualConfig.targetShowArmor));
                     list.add(SettingEntry.toggle("hud_tgt_chat", "Превью в чате", () -> VisualConfig.targetAlwaysInChat,
                             () -> VisualConfig.targetAlwaysInChat = !VisualConfig.targetAlwaysInChat));
                 }
-                default -> {
-                    // shared HUD appearance below
+                case CPS_COUNTER -> list.add(SettingEntry.cycle("hud_cps_fmt", "Формат",
+                        () -> VisualConfig.cpsFormatPreset == 0 ? "L | R" : (VisualConfig.cpsFormatPreset == 1 ? "Только LMB" : "Сумма"),
+                        () -> VisualConfig.cpsFormatPreset = (VisualConfig.cpsFormatPreset + 1) % 3));
+                case SERVER_INFO -> list.add(SettingEntry.toggle("hud_srv_ses", "Таймер сессии", () -> VisualConfig.serverInfoShowSession,
+                        () -> VisualConfig.serverInfoShowSession = !VisualConfig.serverInfoShowSession));
+                case COOLDOWNS -> list.add(SettingEntry.toggle("hud_cd_bar", "Полоса прогресса", () -> VisualConfig.cooldownsShowBars,
+                        () -> VisualConfig.cooldownsShowBars = !VisualConfig.cooldownsShowBars));
+                case TPS_PING -> {
+                    list.add(SettingEntry.toggle("hud_tp_ms", "Показывать Пинг", () -> VisualConfig.tpsPingShowMs,
+                            () -> VisualConfig.tpsPingShowMs = !VisualConfig.tpsPingShowMs));
+                    list.add(SettingEntry.toggle("hud_tp_tps", "Показывать TPS", () -> VisualConfig.tpsPingShowTps,
+                            () -> VisualConfig.tpsPingShowTps = !VisualConfig.tpsPingShowTps));
                 }
+                case COMBO_HUD -> list.add(SettingEntry.cycle("hud_cmb_lbl", "Заголовок",
+                        () -> VisualConfig.comboLabelPreset == 1 ? "Hits" : (VisualConfig.comboLabelPreset == 2 ? "Streak" : "Combo"),
+                        () -> VisualConfig.comboLabelPreset = (VisualConfig.comboLabelPreset + 1) % 3));
+                case INVENTORY -> {
+                    list.add(SettingEntry.toggle("hud_inv_grid", "Сетка слотов", () -> VisualConfig.inventoryShowGrid,
+                            () -> VisualConfig.inventoryShowGrid = !VisualConfig.inventoryShowGrid));
+                    list.add(SettingEntry.toggle("hud_inv_ttl", "Заголовок HUD", () -> VisualConfig.inventoryShowTitle,
+                            () -> VisualConfig.inventoryShowTitle = !VisualConfig.inventoryShowTitle));
+                }
+                case COMPASS -> list.add(SettingEntry.toggle("hud_cmp_deg", "Градусы", () -> VisualConfig.compassShowDegrees,
+                        () -> VisualConfig.compassShowDegrees = !VisualConfig.compassShowDegrees));
+                case CLOCK -> {
+                    list.add(SettingEntry.toggle("hud_clk_24", "Формат 24ч", () -> VisualConfig.clock24h,
+                            () -> VisualConfig.clock24h = !VisualConfig.clock24h));
+                    list.add(SettingEntry.toggle("hud_clk_mc", "Время в мире MC", () -> VisualConfig.clockShowMcTime,
+                            () -> VisualConfig.clockShowMcTime = !VisualConfig.clockShowMcTime));
+                }
+                case BIOME -> list.add(SettingEntry.toggle("hud_bio_y", "Высота (Y)", () -> VisualConfig.biomeShowHeight,
+                        () -> VisualConfig.biomeShowHeight = !VisualConfig.biomeShowHeight));
+                case FPS_GRAPH -> {
+                    list.add(SettingEntry.toggle("hud_fg_fill", "Заливка градиент", () -> VisualConfig.fpsGraphFill,
+                            () -> VisualConfig.fpsGraphFill = !VisualConfig.fpsGraphFill));
+                    list.add(SettingEntry.toggle("hud_fg_avg", "Средний FPS", () -> VisualConfig.fpsGraphShowAvg,
+                            () -> VisualConfig.fpsGraphShowAvg = !VisualConfig.fpsGraphShowAvg));
+                }
+                case SPEEDOMETER -> {
+                    list.add(SettingEntry.cycle("hud_spd_unit", "Единицы",
+                            () -> VisualConfig.speedUnitPreset == 1 ? "Км/ч" : (VisualConfig.speedUnitPreset == 2 ? "m/s" : "BPS"),
+                            () -> VisualConfig.speedUnitPreset = (VisualConfig.speedUnitPreset + 1) % 3));
+                    list.add(SettingEntry.toggle("hud_spd_y", "Учитывать Y", () -> VisualConfig.speedIncludeY,
+                            () -> VisualConfig.speedIncludeY = !VisualConfig.speedIncludeY));
+                }
+                case SESSION_STATS -> {
+                    list.add(SettingEntry.toggle("hud_ses_kd", "Показывать K/D", () -> VisualConfig.sessionShowKd,
+                            () -> VisualConfig.sessionShowKd = !VisualConfig.sessionShowKd));
+                    list.add(SettingEntry.action("hud_ses_rst", "Сбросить сессию", "Сброс", VisualState::resetSessionStats));
+                }
+                case HELD_ITEM -> {
+                    list.add(SettingEntry.toggle("hud_hi_num", "Точное число", () -> VisualConfig.heldItemExactNum,
+                            () -> VisualConfig.heldItemExactNum = !VisualConfig.heldItemExactNum));
+                    list.add(SettingEntry.toggle("hud_hi_bar", "Полоса прочности", () -> VisualConfig.heldItemShowBar,
+                            () -> VisualConfig.heldItemShowBar = !VisualConfig.heldItemShowBar));
+                }
+                case PING_GRAPH -> list.add(SettingEntry.toggle("hud_pg_col", "Цвет по пингу", () -> VisualConfig.pingGraphColorCoded,
+                        () -> VisualConfig.pingGraphColorCoded = !VisualConfig.pingGraphColorCoded));
+                case MEDIA_HUD -> {
+                    list.add(SettingEntry.toggle("hud_med_tm", "Время трека", () -> VisualConfig.mediaHudShowTime,
+                            () -> VisualConfig.mediaHudShowTime = !VisualConfig.mediaHudShowTime));
+                    list.add(SettingEntry.action("hud_med_play", "Пауза / Плей", "F8", () -> VisualState.sendMediaKey(0xB3, "⏯ Пауза / Старт")));
+                    list.add(SettingEntry.action("hud_med_next", "След. трек", "F9", () -> VisualState.sendMediaKey(0xB0, "⏭ Следующий трек")));
+                }
+                case ARMOR_ALERT -> {
+                    list.add(SettingEntry.cycle("hud_aa_thr", "Порог брони",
+                            () -> VisualConfig.alertArmorPctPreset == 0 ? "< 10%" : (VisualConfig.alertArmorPctPreset == 2 ? "< 25%" : "< 15%"),
+                            () -> VisualConfig.alertArmorPctPreset = (VisualConfig.alertArmorPctPreset + 1) % 3));
+                    list.add(SettingEntry.toggle("hud_aa_pls", "Мигание алертов", () -> VisualConfig.alertPulseAnim,
+                            () -> VisualConfig.alertPulseAnim = !VisualConfig.alertPulseAnim));
+                }
+                case HIT_DISTANCE -> list.add(SettingEntry.action("hud_hd_tst", "Макет дистанции", "Тест", () -> VisualState.showToast("Reach HUD активен")));
+                case CHUNK_HUD -> list.add(SettingEntry.toggle("hud_ch_dir", "Направление", () -> VisualConfig.coordsShowDirection,
+                        () -> VisualConfig.coordsShowDirection = !VisualConfig.coordsShowDirection));
+                case POTION_ALERT -> list.add(SettingEntry.cycle("hud_pa_thr", "Порог времени",
+                        () -> VisualConfig.alertPotionSecPreset == 0 ? "< 5с" : (VisualConfig.alertPotionSecPreset == 2 ? "< 15с" : "< 10с"),
+                        () -> VisualConfig.alertPotionSecPreset = (VisualConfig.alertPotionSecPreset + 1) % 3));
+                case PICKUP_LOGGER -> list.add(SettingEntry.cycle("hud_pl_lim", "Макс. строк",
+                        () -> String.valueOf(VisualConfig.pickupLoggerLimit),
+                        () -> VisualConfig.pickupLoggerLimit = VisualConfig.pickupLoggerLimit >= 6 ? 2 : VisualConfig.pickupLoggerLimit + 1));
+                case TOTEM_ALERT -> list.add(SettingEntry.toggle("hud_ta_pls", "Мигание алерта", () -> VisualConfig.alertPulseAnim,
+                        () -> VisualConfig.alertPulseAnim = !VisualConfig.alertPulseAnim));
+                case ELYTRA_ALERT -> list.add(SettingEntry.cycle("hud_ea_thr", "Порог элитр",
+                        () -> VisualConfig.alertArmorPctPreset == 0 ? "< 10%" : (VisualConfig.alertArmorPctPreset == 2 ? "< 25%" : "< 15%"),
+                        () -> VisualConfig.alertArmorPctPreset = (VisualConfig.alertArmorPctPreset + 1) % 3));
+                case LAG_ALERT -> list.add(SettingEntry.cycle("hud_la_thr", "Порог пинга",
+                        () -> VisualConfig.alertLagPingPreset == 0 ? "> 140ms" : (VisualConfig.alertLagPingPreset == 2 ? "> 250ms" : "> 180ms"),
+                        () -> VisualConfig.alertLagPingPreset = (VisualConfig.alertLagPingPreset + 1) % 3));
+                case COMBAT_LOG_HUD -> list.add(SettingEntry.cycle("hud_cl_lim", "Макс. строк",
+                        () -> String.valueOf(VisualConfig.combatLogLimit),
+                        () -> VisualConfig.combatLogLimit = VisualConfig.combatLogLimit >= 6 ? 2 : VisualConfig.combatLogLimit + 1));
+                case KILL_COUNTER -> {
+                    list.add(SettingEntry.toggle("hud_kc_kd", "Показывать K/D", () -> VisualConfig.killCounterShowKd,
+                            () -> VisualConfig.killCounterShowKd = !VisualConfig.killCounterShowKd));
+                    list.add(SettingEntry.action("hud_kc_rst", "Сбросить счётчик", "Сброс", VisualState::resetSessionStats));
+                }
+                case LOW_HP_ALERT -> list.add(SettingEntry.cycle("hud_lhp_thr", "Порог HP",
+                        () -> VisualConfig.alertLowHpPreset == 0 ? "<= 4 HP" : (VisualConfig.alertLowHpPreset == 2 ? "<= 8 HP" : "<= 6 HP"),
+                        () -> VisualConfig.alertLowHpPreset = (VisualConfig.alertLowHpPreset + 1) % 3));
+                case PVP_SUPPLIES -> list.add(SettingEntry.toggle("hud_ps_cmp", "Компакт (3 икон.)", () -> VisualConfig.pvpSuppliesCompact,
+                        () -> VisualConfig.pvpSuppliesCompact = !VisualConfig.pvpSuppliesCompact));
+                case OFFHAND_HUD -> list.add(SettingEntry.toggle("hud_oh_tot", "Всего в инв.", () -> VisualConfig.offhandShowTotal,
+                        () -> VisualConfig.offhandShowTotal = !VisualConfig.offhandShowTotal));
+                case FALL_ALERT -> list.add(SettingEntry.cycle("hud_fa_thr", "Порог высоты",
+                        () -> VisualConfig.alertFallDistPreset == 1 ? "> 6м" : (VisualConfig.alertFallDistPreset == 2 ? "> 8м" : "> 4.5м"),
+                        () -> VisualConfig.alertFallDistPreset = (VisualConfig.alertFallDistPreset + 1) % 3));
+                case FIREWORK_ALERT -> list.add(SettingEntry.cycle("hud_fw_thr", "Мин. фейерв.",
+                        () -> VisualConfig.alertFireworkMinPreset == 0 ? "< 2" : (VisualConfig.alertFireworkMinPreset == 2 ? "< 8" : "< 4"),
+                        () -> VisualConfig.alertFireworkMinPreset = (VisualConfig.alertFireworkMinPreset + 1) % 3));
+                case HUNGER_ALERT -> list.add(SettingEntry.cycle("hud_ha_thr", "Мин. голод",
+                        () -> VisualConfig.alertHungerMinPreset == 0 ? "<= 4" : (VisualConfig.alertHungerMinPreset == 2 ? "<= 8" : "<= 6"),
+                        () -> VisualConfig.alertHungerMinPreset = (VisualConfig.alertHungerMinPreset + 1) % 3));
+                case MOUSESTROKES -> {
+                    list.add(SettingEntry.cycle("hud_ms_sns", "Чувствительность",
+                            () -> VisualConfig.mousestrokesSensPreset == 0 ? "Низк" : (VisualConfig.mousestrokesSensPreset == 2 ? "Высок" : "Норм"),
+                            () -> VisualConfig.mousestrokesSensPreset = (VisualConfig.mousestrokesSensPreset + 1) % 3));
+                    list.add(SettingEntry.toggle("hud_ms_clk", "Полосы LMB/RMB", () -> VisualConfig.mousestrokesClicks,
+                            () -> VisualConfig.mousestrokesClicks = !VisualConfig.mousestrokesClicks));
+                    list.add(SettingEntry.toggle("hud_ms_trl", "Шлейф точки", () -> VisualConfig.mousestrokesTrail,
+                            () -> VisualConfig.mousestrokesTrail = !VisualConfig.mousestrokesTrail));
+                }
+                case SATURATION_HUD -> {
+                    list.add(SettingEntry.toggle("hud_sat_prv", "Превью еды", () -> VisualConfig.saturationFoodPreview,
+                            () -> VisualConfig.saturationFoodPreview = !VisualConfig.saturationFoodPreview));
+                    list.add(SettingEntry.toggle("hud_sat_bar", "Полоса насыщ.", () -> VisualConfig.saturationShowBar,
+                            () -> VisualConfig.saturationShowBar = !VisualConfig.saturationShowBar));
+                    list.add(SettingEntry.toggle("hud_sat_cmp", "Компактный вид", () -> VisualConfig.saturationCompact,
+                            () -> VisualConfig.saturationCompact = !VisualConfig.saturationCompact));
+                }
+                case ARMOR_PROTECTION -> {
+                    list.add(SettingEntry.cycle("hud_ap_dmg", "Эталон удара",
+                            () -> VisualConfig.armorProtRefDmgPreset == 1 ? "Крит (12)" : (VisualConfig.armorProtRefDmgPreset == 2 ? "Крист (20)" : "Меч (8)"),
+                            () -> VisualConfig.armorProtRefDmgPreset = (VisualConfig.armorProtRefDmgPreset + 1) % 3));
+                    list.add(SettingEntry.toggle("hud_ap_epf", "Показывать EPF", () -> VisualConfig.armorProtShowEpf,
+                            () -> VisualConfig.armorProtShowEpf = !VisualConfig.armorProtShowEpf));
+                    list.add(SettingEntry.toggle("hud_ap_bar", "Полоса защиты", () -> VisualConfig.armorProtShowBar,
+                            () -> VisualConfig.armorProtShowBar = !VisualConfig.armorProtShowBar));
+                }
+                case STOPWATCH_HUD -> {
+                    list.add(SettingEntry.action("hud_sw_tog", "Секундомер",
+                            VisualState.isStopwatchRunning() ? "Пауза" : "Старт", VisualState::toggleStopwatch));
+                    list.add(SettingEntry.action("hud_sw_rst", "Сбросить таймер", "00:00.0", VisualState::resetStopwatch));
+                    list.add(SettingEntry.toggle("hud_sw_ms", "Десятые (.0)", () -> VisualConfig.stopwatchShowTenths,
+                            () -> VisualConfig.stopwatchShowTenths = !VisualConfig.stopwatchShowTenths));
+                }
+                case RESOURCE_PACK_HUD -> {
+                    list.add(SettingEntry.toggle("hud_rp_cnt", "Кол-во паков", () -> VisualConfig.resourcePackShowCount,
+                            () -> VisualConfig.resourcePackShowCount = !VisualConfig.resourcePackShowCount));
+                    list.add(SettingEntry.toggle("hud_rp_def", "Default как Default", () -> VisualConfig.resourcePackShowDef,
+                            () -> VisualConfig.resourcePackShowDef = !VisualConfig.resourcePackShowDef));
+                }
+                default -> {}
             }
+            list.add(SettingEntry.cycle("hud_style", "Стиль HUD", VisualConfig::getHudStyleLabel,
+                    () -> VisualConfig.hudStyle = (VisualConfig.hudStyle + 1) % 4));
             list.add(SettingEntry.cycle("hud_alpha", "Фон карточек", VisualConfig::getBgAlphaLabel, VisualConfig::cycleBgAlpha));
             list.add(SettingEntry.color("hud_accent", "Цвет акцента", VisualConfig::getAccentLabel, VisualConfig::cycleAccentColor));
             list.add(SettingEntry.cycle("hud_corners", "Углы HUD", VisualConfig::getCornerStyleLabel, VisualConfig::cycleCornerStyle));
@@ -768,41 +946,47 @@ public class KryticMenuScreen extends Screen {
                         () -> VisualConfig.fogDistancePreset = (VisualConfig.fogDistancePreset + 1) % 3));
             }
             case BLOCK_OVERLAY -> {
-                list.add(SettingEntry.cycle("vis_bo_c", "Цвет обводки", VisualConfig::getBlockOverlayColorLabel,
+                list.add(SettingEntry.color("vis_bo_c", "Цвет обводки", VisualConfig::getBlockOverlayColorLabel,
                         () -> VisualConfig.blockOverlayColorIndex = (VisualConfig.blockOverlayColorIndex + 1) % 7));
                 list.add(SettingEntry.cycle("vis_bo_w", "Толщина линий", VisualConfig::getBlockOverlayWidthLabel,
                         () -> VisualConfig.blockOverlayWidthPreset = (VisualConfig.blockOverlayWidthPreset + 1) % 3));
             }
-            case CUSTOM_GLINT -> list.add(SettingEntry.cycle("vis_glint_c", "Цвет свечения", VisualConfig::getCustomGlintLabel,
+            case CUSTOM_GLINT -> list.add(SettingEntry.color("vis_glint_c", "Цвет свечения", VisualConfig::getCustomGlintLabel,
                     () -> VisualConfig.customGlintColorIndex = (VisualConfig.customGlintColorIndex + 1) % 7));
-            case NO_HURT_CAM -> list.add(SettingEntry.info("vis_nhc_info", "Тряска экрана", () -> "Откл"));
+            case NO_HURT_CAM -> list.add(SettingEntry.cycle("vis_nhc_str", "Сила тряски",
+                    () -> VisualConfig.noHurtCamStrengthPreset == 0 ? "0% Выкл" : (VisualConfig.noHurtCamStrengthPreset == 1 ? "25%" : "50%"),
+                    () -> VisualConfig.noHurtCamStrengthPreset = (VisualConfig.noHurtCamStrengthPreset + 1) % 3));
             case PARTICLES -> {
                 list.add(SettingEntry.cycle("vis_pt_t", "Тип частиц", VisualConfig::getParticleTypeLabel,
                         () -> VisualConfig.particleTypePreset = (VisualConfig.particleTypePreset + 1) % 4));
                 list.add(SettingEntry.cycle("vis_pt_c", "Количество", () -> "x" + VisualConfig.getParticleCount(),
                         () -> VisualConfig.particleCountPreset = (VisualConfig.particleCountPreset + 1) % 3));
             }
-            case TNT_TIMER -> list.add(SettingEntry.info("vis_tnt_info", "Отсчёт до взрыва", () -> "Вкл"));
-            case ITEM_PHYSICS -> list.add(SettingEntry.info("vis_ip_info", "На земле", () -> "Лёжа"));
-            case CHINA_HAT -> list.add(SettingEntry.cycle("vis_ch_hat", "Цвет нимба", VisualConfig::getChinaHatColorLabel,
+            case TNT_TIMER -> list.add(SettingEntry.toggle("vis_tnt_bar", "Шкала времени", () -> VisualConfig.tntTimerBar,
+                    () -> VisualConfig.tntTimerBar = !VisualConfig.tntTimerBar));
+            case ITEM_PHYSICS -> list.add(SettingEntry.toggle("vis_ip_sp", "Вращение", () -> VisualConfig.itemPhysicsSpin,
+                    () -> VisualConfig.itemPhysicsSpin = !VisualConfig.itemPhysicsSpin));
+            case CHINA_HAT -> list.add(SettingEntry.color("vis_ch_hat", "Цвет нимба", VisualConfig::getChinaHatColorLabel,
                     () -> VisualConfig.chinaHatColorIndex = (VisualConfig.chinaHatColorIndex + 1) % 6));
             case TRAILS -> {
                 list.add(SettingEntry.cycle("vis_tr_st", "Стиль шлейфа", VisualConfig::getTrailsStyleLabel,
                         () -> VisualConfig.trailsStyle = (VisualConfig.trailsStyle + 1) % 4));
-                list.add(SettingEntry.cycle("vis_tr_col", "Цвет шлейфа", VisualConfig::getTrailsColorLabel,
+                list.add(SettingEntry.color("vis_tr_col", "Цвет шлейфа", VisualConfig::getTrailsColorLabel,
                         () -> VisualConfig.trailsColorIndex = (VisualConfig.trailsColorIndex + 1) % 7));
                 list.add(SettingEntry.cycle("vis_tr_len", "Длина шлейфа", VisualConfig::getTrailsLengthLabel,
                         () -> VisualConfig.trailsLengthPreset = (VisualConfig.trailsLengthPreset + 1) % 3));
             }
-            case AUTO_SPRINT -> list.add(SettingEntry.info("ut_as_info", "Режим", () -> "Легитный"));
-            case FREELOOK -> list.add(SettingEntry.info("ut_fl_info", "Клавиша", () -> "V (Удерж.)"));
+            case AUTO_SPRINT -> list.add(SettingEntry.toggle("ut_as_wat", "Включать в воде", () -> VisualConfig.autoSprintInWater,
+                    () -> VisualConfig.autoSprintInWater = !VisualConfig.autoSprintInWater));
+            case FREELOOK -> list.add(SettingEntry.toggle("ut_fl_inv", "Инверсия Y", () -> VisualConfig.freelookInvertY,
+                    () -> VisualConfig.freelookInvertY = !VisualConfig.freelookInvertY));
             case JUMP_CIRCLES -> {
                 list.add(SettingEntry.cycle("vis_jc_st", "Стиль кругов", VisualConfig::getJumpCirclesStyleLabel,
                         () -> VisualConfig.jumpCirclesStyle = (VisualConfig.jumpCirclesStyle + 1) % 4));
-                list.add(SettingEntry.cycle("vis_jc_col", "Цвет кругов", VisualConfig::getJumpCircleColorLabel,
+                list.add(SettingEntry.color("vis_jc_col", "Цвет кругов", VisualConfig::getJumpCircleColorLabel,
                         () -> VisualConfig.jumpCirclesColorIndex = (VisualConfig.jumpCirclesColorIndex + 1) % 7));
             }
-            case HIT_COLOR -> list.add(SettingEntry.cycle("vis_hc_col", "Цвет урона", VisualConfig::getHitColorLabel,
+            case HIT_COLOR -> list.add(SettingEntry.color("vis_hc_col", "Цвет урона", VisualConfig::getHitColorLabel,
                     () -> VisualConfig.hitColorIndex = (VisualConfig.hitColorIndex + 1) % 6));
             case NO_RENDER -> {
                 list.add(SettingEntry.toggle("vis_nr_vig", "Убрать виньетку", () -> VisualConfig.noRenderVignette,
@@ -814,7 +998,7 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.toggle("vis_nr_nau", "Убрать тошноту", () -> VisualConfig.noRenderNausea,
                         () -> VisualConfig.noRenderNausea = !VisualConfig.noRenderNausea));
             }
-            case WINGS -> list.add(SettingEntry.cycle("vis_wg_col", "Цвет крыльев", VisualConfig::getWingsColorLabel,
+            case WINGS -> list.add(SettingEntry.color("vis_wg_col", "Цвет крыльев", VisualConfig::getWingsColorLabel,
                     () -> VisualConfig.wingsColorIndex = (VisualConfig.wingsColorIndex + 1) % 6));
             case HIT_SOUND -> list.add(SettingEntry.cycle("ut_hs_snd", "Звук удара", VisualConfig::getHitSoundLabel,
                     () -> VisualConfig.hitSoundPreset = (VisualConfig.hitSoundPreset + 1) % 3));
@@ -826,31 +1010,71 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.toggle("ut_sm_mnc", "Тише вагонетка", () -> VisualConfig.muffleMinecart,
                         () -> VisualConfig.muffleMinecart = !VisualConfig.muffleMinecart));
             }
-            case BORDERLESS -> list.add(SettingEntry.info("ut_bl_info", "Режим", () -> "Без рамок"));
-            case THROWABLES -> list.add(SettingEntry.info("vis_th_info", "Предметы", () -> "Перл/Зелья"));
-            case NAMETAGS -> list.add(SettingEntry.info("vis_nt_info", "Инфо", () -> "Пинг + HP"));
-            case PARTICLE_LIMITER -> list.add(SettingEntry.info("vis_pl_info", "Оптимиз.", () -> "Дым/Взрыв"));
-            case SCREENSHOT_PREVIEW -> list.add(SettingEntry.info("ut_sc_info", "При F2", () -> "Toast"));
-            case TOGGLE_SNEAK -> list.add(SettingEntry.info("ut_ts_info", "Shift", () -> "Перекл."));
-            case AUTO_GG -> list.add(SettingEntry.info("ut_gg_info", "Триггер", () -> "Победа"));
-            case LYRICS_ORBIT -> list.add(SettingEntry.info("vis_ly_info", "Источник", () -> "Плеер + LRC"));
-            case CUSTOM_SKY -> list.add(SettingEntry.cycle("vis_sky_col", "Цвет неба", VisualConfig::getCustomSkyColorLabel,
+            case BORDERLESS -> list.add(SettingEntry.action("ut_bl_ref", "Обновить окно", "Прим.", () -> VisualState.updateBorderless(MinecraftClient.getInstance())));
+            case THROWABLES -> {
+                list.add(SettingEntry.color("vis_th_col", "Цвет дуги",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.throwablesColorIndex),
+                        () -> VisualConfig.throwablesColorIndex = (VisualConfig.throwablesColorIndex + 1) % 7));
+                list.add(SettingEntry.toggle("vis_th_lnd", "Кольцо падения", () -> VisualConfig.throwablesLanding,
+                        () -> VisualConfig.throwablesLanding = !VisualConfig.throwablesLanding));
+            }
+            case NAMETAGS -> {
+                list.add(SettingEntry.toggle("vis_nt_png", "Показывать пинг", () -> VisualConfig.nametagsShowPing,
+                        () -> VisualConfig.nametagsShowPing = !VisualConfig.nametagsShowPing));
+                list.add(SettingEntry.toggle("vis_nt_hp", "Показывать HP", () -> VisualConfig.nametagsShowHp,
+                        () -> VisualConfig.nametagsShowHp = !VisualConfig.nametagsShowHp));
+            }
+            case PARTICLE_LIMITER -> list.add(SettingEntry.toggle("vis_pl_exp", "Скрывать взрывы", () -> VisualConfig.particleLimiterExplosions,
+                    () -> VisualConfig.particleLimiterExplosions = !VisualConfig.particleLimiterExplosions));
+            case SCREENSHOT_PREVIEW -> list.add(SettingEntry.toggle("ut_sc_cp2", "Копировать в буфер", () -> VisualConfig.get(VisualConfig.ModuleId.SCREENSHOT_COPY).enabled,
+                    () -> VisualConfig.get(VisualConfig.ModuleId.SCREENSHOT_COPY).enabled = !VisualConfig.get(VisualConfig.ModuleId.SCREENSHOT_COPY).enabled));
+            case TOGGLE_SNEAK -> list.add(SettingEntry.toggle("ut_ts_tog", "Присесть сейчас", VisualState::isSneakToggled, VisualState::toggleSneakManual));
+            case AUTO_GG -> list.add(SettingEntry.cycle("ut_gg_phr", "Фраза AutoGG",
+                    () -> VisualConfig.autoGgPhrasePreset == 1 ? "gg wp!" : (VisualConfig.autoGgPhrasePreset == 2 ? "удачи!" : "gg"),
+                    () -> VisualConfig.autoGgPhrasePreset = (VisualConfig.autoGgPhrasePreset + 1) % 3));
+            case LYRICS_ORBIT -> list.add(SettingEntry.cycle("vis_ly_spd", "Скорость орбиты",
+                    () -> VisualConfig.lyricsOrbitSpeedPreset == 0 ? "Медл" : (VisualConfig.lyricsOrbitSpeedPreset == 2 ? "Быстр" : "Сред"),
+                    () -> VisualConfig.lyricsOrbitSpeedPreset = (VisualConfig.lyricsOrbitSpeedPreset + 1) % 3));
+            case CUSTOM_SKY -> list.add(SettingEntry.color("vis_sky_col", "Цвет неба", VisualConfig::getCustomSkyColorLabel,
                     () -> VisualConfig.customSkyColorIndex = (VisualConfig.customSkyColorIndex + 1) % 6));
             case WAYPOINTS -> {
                 list.add(SettingEntry.action("ut_wp_home", "Метка: Дом", "Поставить", VisualState::addHomeWaypoint));
                 list.add(SettingEntry.action("ut_wp_clr", "Очистить метки", "Сброс", VisualState::clearWaypoints));
             }
-            case MEDIA_HUD -> list.add(SettingEntry.info("hud_med_info", "Плеер", () -> "Windows Media"));
-            case ARMOR_ALERT -> list.add(SettingEntry.info("hud_aa_info", "Порог", () -> "< 15%"));
-            case CUSTOM_MENU -> list.add(SettingEntry.info("ut_cm_info", "Стиль", () -> "GTA 6"));
-            case HITMARKER -> list.add(SettingEntry.info("vis_hm_info", "Прицел", () -> "Крест X"));
-            case BLOCK_FILL -> list.add(SettingEntry.info("vis_bf_info", "Цвет", () -> "Как обводка"));
-            case AMBIENT_PARTS -> list.add(SettingEntry.info("vis_ap_info", "Режим", () -> "Снег/Искры"));
-            case SCREENSHOT_COPY -> list.add(SettingEntry.info("ut_sc_cp", "При F2", () -> "В буфер"));
-            case UI_SOUNDS -> list.add(SettingEntry.info("ut_ui_snd", "Клик", () -> "Вкл"));
-            case SANTA_HAT -> list.add(SettingEntry.info("vis_sh_info", "Модель", () -> "3D Колпак"));
-            case LOW_SHIELD -> list.add(SettingEntry.info("vis_ls_info", "Позиция", () -> "Компакт"));
-            case DAMAGE_POPUPS -> list.add(SettingEntry.info("vis_dp_info", "Формат", () -> "3D Цифры"));
+            case CUSTOM_MENU -> list.add(SettingEntry.toggle("ut_cm_dim", "Затемнение меню", () -> VisualConfig.menuDimBackground,
+                    () -> VisualConfig.menuDimBackground = !VisualConfig.menuDimBackground));
+            case HITMARKER -> {
+                list.add(SettingEntry.cycle("vis_hm_sz", "Размер креста",
+                        () -> VisualConfig.hitmarkerSizePreset == 0 ? "Мал" : (VisualConfig.hitmarkerSizePreset == 2 ? "Бол" : "Сред"),
+                        () -> VisualConfig.hitmarkerSizePreset = (VisualConfig.hitmarkerSizePreset + 1) % 3));
+                list.add(SettingEntry.color("vis_hm_col", "Цвет креста",
+                        () -> VisualConfig.hitmarkerColorIndex == 6 ? "Белый" : VisualConfig.getExtraColorLabel(VisualConfig.hitmarkerColorIndex),
+                        () -> VisualConfig.hitmarkerColorIndex = (VisualConfig.hitmarkerColorIndex + 1) % 7));
+            }
+            case BLOCK_FILL -> list.add(SettingEntry.cycle("vis_bf_alp", "Яркость заливки",
+                    () -> VisualConfig.blockFillAlphaPreset == 0 ? "12%" : (VisualConfig.blockFillAlphaPreset == 2 ? "35%" : "22%"),
+                    () -> VisualConfig.blockFillAlphaPreset = (VisualConfig.blockFillAlphaPreset + 1) % 3));
+            case AMBIENT_PARTS -> {
+                list.add(SettingEntry.cycle("vis_ap_typ", "Тип частиц",
+                        () -> VisualConfig.ambientPartsType == 1 ? "Снег" : (VisualConfig.ambientPartsType == 2 ? "Искры" : "Микс"),
+                        () -> VisualConfig.ambientPartsType = (VisualConfig.ambientPartsType + 1) % 3));
+                list.add(SettingEntry.cycle("vis_ap_den", "Плотность",
+                        () -> VisualConfig.ambientPartsDensity == 0 ? "Мало" : (VisualConfig.ambientPartsDensity == 2 ? "Много" : "Норм"),
+                        () -> VisualConfig.ambientPartsDensity = (VisualConfig.ambientPartsDensity + 1) % 3));
+            }
+            case SCREENSHOT_COPY -> list.add(SettingEntry.action("ut_sc_fldr", "Тест буфера", "Тост", () -> VisualState.showToast("Скриншоты F2 -> Буфер вкл")));
+            case UI_SOUNDS -> list.add(SettingEntry.cycle("ut_ui_vol", "Громкость клика",
+                    () -> VisualConfig.uiSoundsVolumePreset == 0 ? "Тихо" : (VisualConfig.uiSoundsVolumePreset == 2 ? "Громко" : "Норм"),
+                    () -> VisualConfig.uiSoundsVolumePreset = (VisualConfig.uiSoundsVolumePreset + 1) % 3));
+            case SANTA_HAT -> list.add(SettingEntry.cycle("vis_sh_col", "Цвет колпака",
+                    () -> VisualConfig.santaHatColorPreset == 1 ? "Голуб" : (VisualConfig.santaHatColorPreset == 2 ? "Фиол" : (VisualConfig.santaHatColorPreset == 3 ? "Акцент" : "Красн")),
+                    () -> VisualConfig.santaHatColorPreset = (VisualConfig.santaHatColorPreset + 1) % 4));
+            case LOW_SHIELD -> list.add(SettingEntry.cycle("vis_ls_pos", "Высота щита",
+                    () -> VisualConfig.lowShieldOffsetPreset == 0 ? "Станд" : (VisualConfig.lowShieldOffsetPreset == 2 ? "Мини" : "Ниже"),
+                    () -> VisualConfig.lowShieldOffsetPreset = (VisualConfig.lowShieldOffsetPreset + 1) % 3));
+            case DAMAGE_POPUPS -> list.add(SettingEntry.cycle("vis_dp_sc", "Масштаб цифр",
+                    () -> VisualConfig.damagePopupsScalePreset == 0 ? "Мал" : (VisualConfig.damagePopupsScalePreset == 2 ? "Бол" : "Сред"),
+                    () -> VisualConfig.damagePopupsScalePreset = (VisualConfig.damagePopupsScalePreset + 1) % 3));
             case KILL_EFFECT -> {
                 list.add(SettingEntry.cycle("vis_ke_st", "Стиль эффекта", VisualConfig::getKillEffectStyleLabel,
                         () -> VisualConfig.killEffectStyle = (VisualConfig.killEffectStyle + 1) % 6));
@@ -880,14 +1104,35 @@ public class KryticMenuScreen extends Screen {
             case HITBOX_3D -> list.add(SettingEntry.color("vis_hb3_col", "Цвет рамок",
                     () -> VisualConfig.getExtraColorLabel(VisualConfig.hitbox3dColorIndex),
                     () -> VisualConfig.hitbox3dColorIndex = (VisualConfig.hitbox3dColorIndex + 1) % 7));
-            case CAMERA_NOCLIP -> list.add(SettingEntry.info("ut_cam_nc", "3-е лицо", () -> "Сквозь стены"));
-            case PICKUP_LOGGER -> list.add(SettingEntry.info("hud_pl_info", "Лог", () -> "Подобрано"));
-            case STREAMER_MODE -> list.add(SettingEntry.info("ut_sm_info", "Ник в HUD", () -> "Скрыт"));
-            case TOTEM_TRACKER -> list.add(SettingEntry.info("ut_tt_info", "Счётчик", () -> "Тост + HUD"));
-            case AUTO_RECONNECT -> list.add(SettingEntry.info("ut_ar_info", "Таймер", () -> "5 сек"));
-            case AUTO_RESPAWN -> list.add(SettingEntry.info("ut_aresp_info", "Экран смерти", () -> "Мгновенно"));
-            case COOLDOWN_ALERT -> list.add(SettingEntry.info("ut_cdal_info", "Событие", () -> "Звук + Тост"));
-            case CHAT_COORDS -> list.add(SettingEntry.action("ut_cc_send", "Отправить XYZ в чат", "Отпр.", VisualState::sendCoordsToChat));
+            case CAMERA_NOCLIP -> list.add(SettingEntry.cycle("ut_cam_dst", "Дистанция 3-го лица",
+                    () -> VisualConfig.cameraNoClipDistPreset == 0 ? "Станд" : (VisualConfig.cameraNoClipDistPreset == 2 ? "Далёк (1.6x)" : "Средн (1.25x)"),
+                    () -> VisualConfig.cameraNoClipDistPreset = (VisualConfig.cameraNoClipDistPreset + 1) % 3));
+            case STREAMER_MODE -> {
+                list.add(SettingEntry.cycle("ut_sm_al", "Подмена ника",
+                        () -> VisualConfig.streamerAliasPreset == 1 ? "Player_***" : (VisualConfig.streamerAliasPreset == 2 ? "Аноним" : "KryticUser"),
+                        () -> VisualConfig.streamerAliasPreset = (VisualConfig.streamerAliasPreset + 1) % 3));
+                list.add(SettingEntry.toggle("ut_sm_srv", "Скрыть IP сервера", () -> VisualConfig.streamerHideServer,
+                        () -> VisualConfig.streamerHideServer = !VisualConfig.streamerHideServer));
+            }
+            case TOTEM_TRACKER -> {
+                list.add(SettingEntry.toggle("ut_tt_tst", "Тост при попе", () -> VisualConfig.totemTrackerToast,
+                        () -> VisualConfig.totemTrackerToast = !VisualConfig.totemTrackerToast));
+                list.add(SettingEntry.action("ut_tt_clr", "Сбросить счётчик", "Сброс", VisualState::clearTotemTracker));
+            }
+            case AUTO_RECONNECT -> list.add(SettingEntry.cycle("ut_ar_del", "Задержка реконнекта",
+                    () -> VisualConfig.autoReconnectDelayPreset == 0 ? "3 сек" : (VisualConfig.autoReconnectDelayPreset == 2 ? "10 сек" : "5 сек"),
+                    () -> VisualConfig.autoReconnectDelayPreset = (VisualConfig.autoReconnectDelayPreset + 1) % 3));
+            case AUTO_RESPAWN -> list.add(SettingEntry.cycle("ut_aresp_del", "Режим респавна",
+                    () -> VisualConfig.autoRespawnDelayPreset == 0 ? "Мгновенно" : (VisualConfig.autoRespawnDelayPreset == 1 ? "0.5 сек" : "1.5 сек"),
+                    () -> VisualConfig.autoRespawnDelayPreset = (VisualConfig.autoRespawnDelayPreset + 1) % 3));
+            case COOLDOWN_ALERT -> list.add(SettingEntry.toggle("ut_cdal_snd", "Звук готовности", () -> VisualConfig.cooldownAlertSound,
+                    () -> VisualConfig.cooldownAlertSound = !VisualConfig.cooldownAlertSound));
+            case CHAT_COORDS -> {
+                list.add(SettingEntry.cycle("ut_cc_fmt", "Формат текста",
+                        () -> VisualConfig.chatCoordsFormatPreset == 1 ? "Подробно+Мир" : "Краткий XYZ",
+                        () -> VisualConfig.chatCoordsFormatPreset = (VisualConfig.chatCoordsFormatPreset + 1) % 2));
+                list.add(SettingEntry.action("ut_cc_send", "Отправить XYZ в чат", "Отпр.", VisualState::sendCoordsToChat));
+            }
             case KW_HELPER -> {
                 list.add(SettingEntry.action("ut_kw_spawn", "Телепорт: /spawn", "Выполн.", () -> VisualState.runServerCommand("spawn")));
                 list.add(SettingEntry.action("ut_kw_home", "Дом: /home", "Выполн.", () -> VisualState.runServerCommand("home")));
@@ -895,48 +1140,70 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.action("ut_kw_ah", "Аукцион: /ah", "Выполн.", () -> VisualState.runServerCommand("ah")));
                 list.add(SettingEntry.action("ut_kw_warp", "Варпы: /warp", "Выполн.", () -> VisualState.runServerCommand("warp")));
             }
-            case TOTEM_ALERT -> list.add(SettingEntry.info("hud_ta_info", "Порог", () -> "Нет в руке"));
-            case ELYTRA_ALERT -> list.add(SettingEntry.info("hud_ea_info", "Порог", () -> "< 15%"));
-            case LAG_ALERT -> list.add(SettingEntry.info("hud_la_info", "Порог", () -> "TPS<16 / >180ms"));
-            case COMBAT_LOG_HUD -> list.add(SettingEntry.info("hud_cl_info", "События", () -> "Удары/Тотемы"));
-            case KILL_COUNTER -> list.add(SettingEntry.info("hud_kc_info", "Статистика", () -> "Убийства + K/D"));
-            case LOW_HP_ALERT -> list.add(SettingEntry.info("hud_lhp_info", "Порог", () -> "< 6 HP"));
-            case PVP_SUPPLIES -> list.add(SettingEntry.info("hud_ps_info", "Ресурсы", () -> "Тотем/Ябл/Пёрл"));
-            case OFFHAND_HUD -> list.add(SettingEntry.info("hud_oh_info", "Слот", () -> "Вторая рука"));
-            case FALL_ALERT -> list.add(SettingEntry.info("hud_fa_info", "Порог", () -> "Падение > 4.5м"));
-            case FIREWORK_ALERT -> list.add(SettingEntry.info("hud_fw_info", "Порог", () -> "< 4 в полёте"));
-            case HUNGER_ALERT -> list.add(SettingEntry.info("hud_ha_info", "Порог", () -> "Голод <= 6"));
-            case TOTEM_POP_3D -> list.add(SettingEntry.info("vis_tp3_info", "Эффект", () -> "3D Кольца"));
-            case BLOCK_PLACE_ANIM -> list.add(SettingEntry.info("vis_bpa_info", "Анимация", () -> "3D Куб"));
-            case ENTITY_CULLING -> list.add(SettingEntry.info("vis_ec_info", "Дальность", () -> "> 28 блоков"));
+            case TOTEM_POP_3D -> list.add(SettingEntry.color("vis_tp3_col", "Цвет колец",
+                    () -> VisualConfig.getExtraColorLabel(VisualConfig.totemPopColorIndex),
+                    () -> VisualConfig.totemPopColorIndex = (VisualConfig.totemPopColorIndex + 1) % 7));
+            case BLOCK_PLACE_ANIM -> list.add(SettingEntry.color("vis_bpa_col", "Цвет куба",
+                    () -> VisualConfig.getExtraColorLabel(VisualConfig.blockPlaceColorIndex),
+                    () -> VisualConfig.blockPlaceColorIndex = (VisualConfig.blockPlaceColorIndex + 1) % 7));
+            case ENTITY_CULLING -> list.add(SettingEntry.cycle("vis_ec_dst", "Дальность рендера",
+                    () -> VisualConfig.entityCullingDistPreset == 0 ? "20 бл." : (VisualConfig.entityCullingDistPreset == 2 ? "40 бл." : "28 бл."),
+                    () -> VisualConfig.entityCullingDistPreset = (VisualConfig.entityCullingDistPreset + 1) % 3));
             case CUSTOM_FOV -> list.add(SettingEntry.cycle("vis_cfov_val", "Сдвиг FOV", VisualConfig::getCustomFovLabel,
                     () -> VisualConfig.customFovPreset = (VisualConfig.customFovPreset + 1) % 5));
             case AUTO_DEATH_WP -> list.add(SettingEntry.action("ut_dwp_clr", "Метка смерти", "Удалить", () -> {
                 VisualState.getWaypoints().removeIf(w -> "Смерть".equals(w.name()));
                 VisualState.showToast("Метка смерти удалена");
             }));
-            case QUICK_RECONNECT -> list.add(SettingEntry.info("ut_qr_info", "Меню Esc", () -> "Перезайти"));
-            case SHULKER_PREVIEW -> list.add(SettingEntry.info("ut_sp_info", "Инвентарь", () -> "В описании"));
-            case EXACT_DURABILITY -> list.add(SettingEntry.info("ut_ed_info", "Инструменты", () -> "Точно + %"));
-            case CHAT_MENTION -> list.add(SettingEntry.info("ut_cmn_info", "Упоминание", () -> "Звук + Тост"));
-            case CHAT_ANTISPAM -> list.add(SettingEntry.info("ut_cas_info", "Фильтр", () -> "Дубли < 6с"));
-            case TAB_PING -> list.add(SettingEntry.info("ut_tp_info", "TAB лист", () -> "Цифры ms"));
-            case POTION_ALERT -> list.add(SettingEntry.info("hud_pa_info", "Порог", () -> "< 10 сек"));
-            case NEW_YEAR_GUI -> list.add(SettingEntry.info("ut_ny_gui", "Меню", () -> "Снег+Огни"));
-            case MEDIA_CONTROLS -> list.add(SettingEntry.info("ut_mc_info", "Клавиши", () -> "F7 / F8 / F9"));
-            case TOASTS -> list.add(SettingEntry.info("ut_tst_info", "Стиль", () -> "Остров"));
-            case PROFILE_BIND -> list.add(SettingEntry.info("ut_pbind_info", "Клавиша", () -> "P (Настр.)"));
+            case QUICK_RECONNECT -> list.add(SettingEntry.toggle("ut_qr_btn", "Переподкл. по Esc", () -> VisualConfig.get(VisualConfig.ModuleId.QUICK_RECONNECT).enabled,
+                    () -> VisualConfig.get(VisualConfig.ModuleId.QUICK_RECONNECT).enabled = !VisualConfig.get(VisualConfig.ModuleId.QUICK_RECONNECT).enabled));
+            case SHULKER_PREVIEW -> list.add(SettingEntry.toggle("ut_sp_cmp", "Компакт (4 строки)", () -> VisualConfig.shulkerCompact,
+                    () -> VisualConfig.shulkerCompact = !VisualConfig.shulkerCompact));
+            case EXACT_DURABILITY -> list.add(SettingEntry.toggle("ut_ed_col", "Цвет по %", () -> VisualConfig.exactDurabilityColor,
+                    () -> VisualConfig.exactDurabilityColor = !VisualConfig.exactDurabilityColor));
+            case CHAT_MENTION -> list.add(SettingEntry.cycle("ut_cmn_snd", "Звук упоминания",
+                    () -> VisualConfig.chatMentionSoundPreset == 1 ? "Клик" : (VisualConfig.chatMentionSoundPreset == 2 ? "Сфера" : "Колокол"),
+                    () -> VisualConfig.chatMentionSoundPreset = (VisualConfig.chatMentionSoundPreset + 1) % 3));
+            case CHAT_ANTISPAM -> list.add(SettingEntry.cycle("ut_cas_win", "Окно дублей",
+                    () -> VisualConfig.chatAntiSpamWindowPreset == 0 ? "4 сек" : (VisualConfig.chatAntiSpamWindowPreset == 2 ? "10 сек" : "6 сек"),
+                    () -> VisualConfig.chatAntiSpamWindowPreset = (VisualConfig.chatAntiSpamWindowPreset + 1) % 3));
+            case TAB_PING -> list.add(SettingEntry.toggle("ut_tp_col", "Цвет по качеству", () -> VisualConfig.tabPingColorCoded,
+                    () -> VisualConfig.tabPingColorCoded = !VisualConfig.tabPingColorCoded));
+            case NEW_YEAR_GUI -> list.add(SettingEntry.toggle("ut_ny_dim", "Фоновое затемнение", () -> VisualConfig.menuDimBackground,
+                    () -> VisualConfig.menuDimBackground = !VisualConfig.menuDimBackground));
+            case MEDIA_CONTROLS -> {
+                list.add(SettingEntry.action("ut_mc_prev", "Предыдущий трек", "F7", () -> VisualState.sendMediaKey(0xB1, "⏮ Предыдущий трек")));
+                list.add(SettingEntry.action("ut_mc_play", "Пауза / Плей", "F8", () -> VisualState.sendMediaKey(0xB3, "⏯ Пауза / Старт")));
+                list.add(SettingEntry.action("ut_mc_next", "Следующий трек", "F9", () -> VisualState.sendMediaKey(0xB0, "⏭ Следующий трек")));
+            }
+            case TOASTS -> {
+                list.add(SettingEntry.cycle("ut_tst_dur", "Время показа",
+                        () -> VisualConfig.toastsDurationPreset == 0 ? "2.2 сек" : (VisualConfig.toastsDurationPreset == 2 ? "5.5 сек" : "3.6 сек"),
+                        () -> VisualConfig.toastsDurationPreset = (VisualConfig.toastsDurationPreset + 1) % 3));
+                list.add(SettingEntry.toggle("ut_tst_snd", "Звук тоста", () -> VisualConfig.toastsPlaySound,
+                        () -> VisualConfig.toastsPlaySound = !VisualConfig.toastsPlaySound));
+                list.add(SettingEntry.action("ut_tst_test", "Тест уведомления", "Показ.", () -> VisualState.showToast("Проверка Pulse-уведомлений!")));
+            }
+            case PROFILE_BIND -> {
+                list.add(SettingEntry.action("ut_pb_0", "Профиль: Основной", VisualConfig.activeProfileIndex == 0 ? "Актив" : "Выбр.",
+                        () -> VisualConfig.switchProfile(0)));
+                list.add(SettingEntry.action("ut_pb_1", "Профиль: PvP", VisualConfig.activeProfileIndex == 1 ? "Актив" : "Выбр.",
+                        () -> VisualConfig.switchProfile(1)));
+                list.add(SettingEntry.action("ut_pb_2", "Профиль: Стройка", VisualConfig.activeProfileIndex == 2 ? "Актив" : "Выбр.",
+                        () -> VisualConfig.switchProfile(2)));
+            }
             case ZOOM -> {
                 list.add(SettingEntry.cycle("ut_zm_lvl", "Приближение", VisualConfig::getZoomPresetLabel,
                         () -> VisualConfig.zoomPreset = (VisualConfig.zoomPreset + 1) % 4));
                 list.add(SettingEntry.toggle("ut_zm_sm", "Плавный зум", () -> VisualConfig.zoomSmooth,
                         () -> VisualConfig.zoomSmooth = !VisualConfig.zoomSmooth));
-                list.add(SettingEntry.info("ut_zm_key", "Клавиша зума", () -> "C (Настр.)"));
             }
-            case FULLBRIGHT -> list.add(SettingEntry.info("ut_fb_info", "Яркость пещер", () -> "Макс"));
+            case FULLBRIGHT -> list.add(SettingEntry.cycle("ut_fb_lvl", "Слайдер яркости",
+                    () -> VisualConfig.gammaNightLevelPreset == 0 ? "+50%" : (VisualConfig.gammaNightLevelPreset == 1 ? "+100%" : (VisualConfig.gammaNightLevelPreset == 2 ? "+150%" : "Макс")),
+                    () -> VisualConfig.gammaNightLevelPreset = (VisualConfig.gammaNightLevelPreset + 1) % 4));
             case CLEAR_WATER -> list.add(SettingEntry.toggle("ut_lava", "Прозрачн. лава", () -> VisualConfig.clearLavaFog,
                     () -> VisualConfig.clearLavaFog = !VisualConfig.clearLavaFog));
-            case DEATH_COORDS -> list.add(SettingEntry.info("ut_dc_info", "Вывод в чат", () -> "Локально"));
+            case DEATH_COORDS -> list.add(SettingEntry.action("ut_dc_copy", "Координаты сейчас", "Копир.", VisualState::sendCoordsToChat));
             case CHAT_TWEAKS -> {
                 list.add(SettingEntry.toggle("ut_ch_hist", "Хранить историю", () -> VisualConfig.chatPreserveHistory,
                         () -> VisualConfig.chatPreserveHistory = !VisualConfig.chatPreserveHistory));
@@ -944,7 +1211,8 @@ public class KryticMenuScreen extends Screen {
                         () -> VisualConfig.chatCompactDupes = !VisualConfig.chatCompactDupes));
             }
             case PROFILES -> {
-                list.add(SettingEntry.info("ut_prof_cur", "Активный", VisualConfig::getProfileName));
+                list.add(SettingEntry.cycle("ut_prof_cyc", "Активный профиль", VisualConfig::getProfileName,
+                        () -> VisualConfig.switchProfile((VisualConfig.activeProfileIndex + 1) % 3)));
                 list.add(SettingEntry.action("ut_prof_0", "Профиль: Основной", VisualConfig.activeProfileIndex == 0 ? "Актив" : "Выбр.",
                         () -> VisualConfig.switchProfile(0)));
                 list.add(SettingEntry.action("ut_prof_1", "Профиль: PvP", VisualConfig.activeProfileIndex == 1 ? "Актив" : "Выбр.",
@@ -952,39 +1220,198 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.action("ut_prof_2", "Профиль: Стройка", VisualConfig.activeProfileIndex == 2 ? "Актив" : "Выбр.",
                         () -> VisualConfig.switchProfile(2)));
             }
-            case MOUSESTROKES -> list.add(SettingEntry.info("hud_ms_info", "Режим", () -> "Трекинг + LMB/RMB"));
-            case SATURATION_HUD -> list.add(SettingEntry.info("hud_sat_info", "Превью еды", () -> "В руке (+Еда/+Сат)"));
-            case ARMOR_PROTECTION -> list.add(SettingEntry.info("hud_ap_info", "Расчёт", () -> "Броня + EPF %"));
-            case STOPWATCH_HUD -> {
-                list.add(SettingEntry.action("hud_sw_tog", "Секундомер",
-                        VisualState.isStopwatchRunning() ? "Пауза" : "Старт", VisualState::toggleStopwatch));
-                list.add(SettingEntry.action("hud_sw_rst", "Сбросить таймер", "00:00.0", VisualState::resetStopwatch));
+            case ITEM_SWAY -> {
+                list.add(SettingEntry.cycle("vis_is_str", "Сила инерции",
+                        () -> VisualConfig.itemSwayStrengthPreset == 0 ? "Слабо" : (VisualConfig.itemSwayStrengthPreset == 2 ? "Сильно" : "Норм"),
+                        () -> VisualConfig.itemSwayStrengthPreset = (VisualConfig.itemSwayStrengthPreset + 1) % 3));
+                list.add(SettingEntry.cycle("vis_is_sm", "Плавность",
+                        () -> VisualConfig.itemSwaySmoothPreset == 0 ? "Быстрая" : (VisualConfig.itemSwaySmoothPreset == 2 ? "Плавная" : "Средняя"),
+                        () -> VisualConfig.itemSwaySmoothPreset = (VisualConfig.itemSwaySmoothPreset + 1) % 3));
             }
-            case RESOURCE_PACK_HUD -> list.add(SettingEntry.info("hud_rp_info", "Отображение", () -> "Активный ресурспак"));
-            case ITEM_SWAY -> list.add(SettingEntry.info("vis_is_info", "Плавность", () -> "Инерция руки"));
-            case CAMERA_OVERHAUL -> list.add(SettingEntry.info("vis_co_info", "Наклон", () -> "В движении (Roll)"));
-            case GLOWING_LOOT -> list.add(SettingEntry.info("vis_gl_info", "Проверка", () -> "Только в видимости"));
-            case FALLING_LEAVES -> list.add(SettingEntry.info("vis_fl_info", "Частицы", () -> "Листва + Пыль"));
-            case SUBTLE_PARTICLES -> list.add(SettingEntry.info("vis_sp_info", "Детали", () -> "Костёр / Фонари / Факел"));
-            case CHUNK_BORDERS_3D -> list.add(SettingEntry.info("vis_cb_info", "Сетка 16x16", () -> "Вокруг игрока"));
-            case LIGHT_OVERLAY -> list.add(SettingEntry.info("vis_lo_info", "Метки", () -> "Блочный свет = 0"));
+            case CAMERA_OVERHAUL -> {
+                list.add(SettingEntry.cycle("vis_co_str", "Сила наклона",
+                        () -> VisualConfig.cameraRollStrengthPreset == 0 ? "0.6x" : (VisualConfig.cameraRollStrengthPreset == 2 ? "1.55x" : "1.0x"),
+                        () -> VisualConfig.cameraRollStrengthPreset = (VisualConfig.cameraRollStrengthPreset + 1) % 3));
+                list.add(SettingEntry.toggle("vis_co_trn", "Наклон от мыши", () -> VisualConfig.cameraRollOnTurn,
+                        () -> VisualConfig.cameraRollOnTurn = !VisualConfig.cameraRollOnTurn));
+            }
+            case GLOWING_LOOT -> {
+                list.add(SettingEntry.color("vis_gl_col", "Цвет контура",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.glowingLootColorIndex),
+                        () -> VisualConfig.glowingLootColorIndex = (VisualConfig.glowingLootColorIndex + 1) % 7));
+                list.add(SettingEntry.toggle("vis_gl_rar", "Только ценный лут", () -> VisualConfig.glowingLootRareOnly,
+                        () -> VisualConfig.glowingLootRareOnly = !VisualConfig.glowingLootRareOnly));
+                list.add(SettingEntry.cycle("vis_gl_dst", "Дистанция (LoS)",
+                        () -> VisualConfig.glowingLootDistPreset == 0 ? "14 бл." : (VisualConfig.glowingLootDistPreset == 2 ? "36 бл." : "24 бл."),
+                        () -> VisualConfig.glowingLootDistPreset = (VisualConfig.glowingLootDistPreset + 1) % 3));
+            }
+            case FALLING_LEAVES -> {
+                list.add(SettingEntry.cycle("vis_fl_den", "Плотность",
+                        () -> VisualConfig.fallingLeavesDensity == 0 ? "Редко" : (VisualConfig.fallingLeavesDensity == 2 ? "Много" : "Норм"),
+                        () -> VisualConfig.fallingLeavesDensity = (VisualConfig.fallingLeavesDensity + 1) % 3));
+                list.add(SettingEntry.cycle("vis_fl_st", "Стиль листвы",
+                        () -> VisualConfig.fallingLeavesStyle == 1 ? "Сакура" : (VisualConfig.fallingLeavesStyle == 2 ? "Бледн." : "По биому"),
+                        () -> VisualConfig.fallingLeavesStyle = (VisualConfig.fallingLeavesStyle + 1) % 3));
+                list.add(SettingEntry.toggle("vis_fl_dst", "Пыль при падении", () -> VisualConfig.fallingLeavesDust,
+                        () -> VisualConfig.fallingLeavesDust = !VisualConfig.fallingLeavesDust));
+            }
+            case SUBTLE_PARTICLES -> {
+                list.add(SettingEntry.toggle("vis_sp_fir", "Искры факела/костра", () -> VisualConfig.subtleFireSparks,
+                        () -> VisualConfig.subtleFireSparks = !VisualConfig.subtleFireSparks));
+                list.add(SettingEntry.toggle("vis_sp_lnt", "Сияние фонарей", () -> VisualConfig.subtleLanternGlow,
+                        () -> VisualConfig.subtleLanternGlow = !VisualConfig.subtleLanternGlow));
+            }
+            case CHUNK_BORDERS_3D -> {
+                list.add(SettingEntry.color("vis_cb_col", "Цвет сетки",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.chunkBordersColorIndex),
+                        () -> VisualConfig.chunkBordersColorIndex = (VisualConfig.chunkBordersColorIndex + 1) % 7));
+                list.add(SettingEntry.toggle("vis_cb_sub", "Сетка по высоте", () -> VisualConfig.chunkBordersSubchunks,
+                        () -> VisualConfig.chunkBordersSubchunks = !VisualConfig.chunkBordersSubchunks));
+                list.add(SettingEntry.cycle("vis_cb_h", "Высота границ",
+                        () -> VisualConfig.chunkBordersHeightPreset == 0 ? "±12 бл." : (VisualConfig.chunkBordersHeightPreset == 2 ? "±32 бл." : "±20 бл."),
+                        () -> VisualConfig.chunkBordersHeightPreset = (VisualConfig.chunkBordersHeightPreset + 1) % 3));
+            }
+            case LIGHT_OVERLAY -> {
+                list.add(SettingEntry.cycle("vis_lo_md", "Уровень света",
+                        () -> VisualConfig.lightOverlayMode == 1 ? "<= 7 (Мобы)" : "Только 0",
+                        () -> VisualConfig.lightOverlayMode = (VisualConfig.lightOverlayMode + 1) % 2));
+                list.add(SettingEntry.cycle("vis_lo_rd", "Радиус сетки",
+                        () -> VisualConfig.lightOverlayRadiusPreset == 0 ? "5 бл." : (VisualConfig.lightOverlayRadiusPreset == 2 ? "9 бл." : "7 бл."),
+                        () -> VisualConfig.lightOverlayRadiusPreset = (VisualConfig.lightOverlayRadiusPreset + 1) % 3));
+                list.add(SettingEntry.color("vis_lo_col", "Цвет меток",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.lightOverlayColorIndex),
+                        () -> VisualConfig.lightOverlayColorIndex = (VisualConfig.lightOverlayColorIndex + 1) % 7));
+            }
             case GRAFFITI_3D -> {
                 list.add(SettingEntry.cycle("vis_gr_st", "Стиль граффити", VisualConfig::getGraffitiLabel,
-                        () -> VisualConfig.graffitiStyle = (VisualConfig.graffitiStyle + 1) % 4));
+                        () -> VisualConfig.graffitiStyle = (VisualConfig.graffitiStyle + 1) % 6));
+                list.add(SettingEntry.color("vis_gr_col", "Цвет граффити",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.graffitiColorIndex),
+                        () -> VisualConfig.graffitiColorIndex = (VisualConfig.graffitiColorIndex + 1) % 7));
+                list.add(SettingEntry.cycle("vis_gr_sc", "Размер в мире",
+                        () -> VisualConfig.graffitiScalePreset == 0 ? "Мал" : (VisualConfig.graffitiScalePreset == 2 ? "Бол" : "Сред"),
+                        () -> VisualConfig.graffitiScalePreset = (VisualConfig.graffitiScalePreset + 1) % 3));
                 list.add(SettingEntry.action("vis_gr_pl", "Поставить в мире", "Метка", VisualState::placeGraffiti));
+                list.add(SettingEntry.action("vis_gr_clr", "Очистить все", "Очист.", VisualState::clearGraffitis));
             }
             case BUILDING_SHAPES -> {
-                list.add(SettingEntry.cycle("vis_bs_rad", "Радиус сферы", VisualConfig::getBuildingRadiusLabel,
+                list.add(SettingEntry.cycle("vis_bs_tp", "3D Фигура", VisualConfig::getBuildingShapeLabel,
+                        () -> VisualConfig.buildingShapeType = (VisualConfig.buildingShapeType + 1) % 3));
+                list.add(SettingEntry.cycle("vis_bs_rad", "Радиус", VisualConfig::getBuildingRadiusLabel,
                         () -> VisualConfig.buildingRadiusPreset = (VisualConfig.buildingRadiusPreset + 1) % 4));
-                list.add(SettingEntry.action("vis_bs_set", "Центр сферы", "На себя", VisualState::setBuildingCenterToPlayer));
-                list.add(SettingEntry.action("vis_bs_clr", "Сбросить сферу", "Сброс", VisualState::clearBuildingCenter));
+                list.add(SettingEntry.color("vis_bs_col", "Цвет сетки",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.buildingShapeColorIndex),
+                        () -> VisualConfig.buildingShapeColorIndex = (VisualConfig.buildingShapeColorIndex + 1) % 7));
+                list.add(SettingEntry.action("vis_bs_set", "Центр фигуры", "На себя", VisualState::setBuildingCenterToPlayer));
+                list.add(SettingEntry.action("vis_bs_clr", "Сбросить фигуру", "Сброс", VisualState::clearBuildingCenter));
             }
-            case TIER_TEAM_TAG -> list.add(SettingEntry.info("vis_tt_info", "Префикс", () -> "[KW] над игроком"));
-            case WAVEY_CAPES -> list.add(SettingEntry.color("vis_wc_col", "Цвет плаща",
-                    () -> VisualConfig.getExtraColorLabel(VisualConfig.capeColorIndex),
-                    () -> VisualConfig.capeColorIndex = (VisualConfig.capeColorIndex + 1) % 7));
-            case LOW_HP_HEARTBEAT -> list.add(SettingEntry.info("ut_hb_info", "Триггер", () -> "<= 6 HP и <= 4 Еды"));
-            case CHAT_HEADS -> list.add(SettingEntry.info("ut_chh_info", "В чате", () -> "Цветной значок ▪"));
+            case TIER_TEAM_TAG -> {
+                list.add(SettingEntry.cycle("vis_tt_txt", "Префикс тега", () -> VisualConfig.getTierTagText().trim(),
+                        () -> VisualConfig.tierTagPreset = (VisualConfig.tierTagPreset + 1) % 4));
+                list.add(SettingEntry.color("vis_tt_col", "Цвет тега",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.tierTagColorIndex),
+                        () -> VisualConfig.tierTagColorIndex = (VisualConfig.tierTagColorIndex + 1) % 7));
+                list.add(SettingEntry.toggle("vis_tt_slf", "Только себе", () -> VisualConfig.tierTagSelfOnly,
+                        () -> VisualConfig.tierTagSelfOnly = !VisualConfig.tierTagSelfOnly));
+            }
+            case WAVEY_CAPES -> {
+                list.add(SettingEntry.color("vis_wc_col", "Цвет плаща",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.capeColorIndex),
+                        () -> VisualConfig.capeColorIndex = (VisualConfig.capeColorIndex + 1) % 7));
+                list.add(SettingEntry.cycle("vis_wc_st", "Стиль волны",
+                        () -> VisualConfig.capeStylePreset == 1 ? "Шёлк" : (VisualConfig.capeStylePreset == 2 ? "Пульс" : "Ветер"),
+                        () -> VisualConfig.capeStylePreset = (VisualConfig.capeStylePreset + 1) % 3));
+                list.add(SettingEntry.toggle("vis_wc_str", "Белая полоса", () -> VisualConfig.capeShowStripe,
+                        () -> VisualConfig.capeShowStripe = !VisualConfig.capeShowStripe));
+            }
+            case LOW_HP_HEARTBEAT -> {
+                list.add(SettingEntry.cycle("ut_hb_thr", "Порог HP",
+                        () -> VisualConfig.lowHpHeartbeatThresh == 0 ? "<= 4 HP" : (VisualConfig.lowHpHeartbeatThresh == 2 ? "<= 8 HP" : "<= 6 HP"),
+                        () -> VisualConfig.lowHpHeartbeatThresh = (VisualConfig.lowHpHeartbeatThresh + 1) % 3));
+                list.add(SettingEntry.cycle("ut_hb_vol", "Громкость",
+                        () -> VisualConfig.lowHpHeartbeatVol == 0 ? "Тихо" : (VisualConfig.lowHpHeartbeatVol == 2 ? "Громко" : "Норм"),
+                        () -> VisualConfig.lowHpHeartbeatVol = (VisualConfig.lowHpHeartbeatVol + 1) % 3));
+                list.add(SettingEntry.toggle("ut_hb_hng", "Звук голода (<=4)", () -> VisualConfig.lowHpHungerCue,
+                        () -> VisualConfig.lowHpHungerCue = !VisualConfig.lowHpHungerCue));
+            }
+            case CHAT_HEADS -> {
+                list.add(SettingEntry.cycle("ut_chh_st", "Значок",
+                        () -> VisualConfig.chatHeadsStylePreset == 1 ? "● Точка" : (VisualConfig.chatHeadsStylePreset == 2 ? "★ Звезда" : "▪ Квадрат"),
+                        () -> VisualConfig.chatHeadsStylePreset = (VisualConfig.chatHeadsStylePreset + 1) % 3));
+                list.add(SettingEntry.cycle("ut_chh_cm", "Режим цвета",
+                        () -> VisualConfig.chatHeadsColorMode == 1 ? "Акцент" : (VisualConfig.chatHeadsColorMode == 2 ? "Голубой" : "По нику"),
+                        () -> VisualConfig.chatHeadsColorMode = (VisualConfig.chatHeadsColorMode + 1) % 3));
+            }
+            case GAMMA_NIGHT -> {
+                list.add(SettingEntry.cycle("ut_gn_lvl", "Уровень яркости",
+                        () -> VisualConfig.gammaNightLevelPreset == 0 ? "+50%" : (VisualConfig.gammaNightLevelPreset == 1 ? "+100%" : (VisualConfig.gammaNightLevelPreset == 2 ? "+150%" : "Макс")),
+                        () -> VisualConfig.gammaNightLevelPreset = (VisualConfig.gammaNightLevelPreset + 1) % 4));
+                list.add(SettingEntry.toggle("ut_gn_cav", "Только в пещерах", () -> VisualConfig.gammaNightCavesOnly,
+                        () -> VisualConfig.gammaNightCavesOnly = !VisualConfig.gammaNightCavesOnly));
+            }
+            case CHAT_TIMESTAMPS -> {
+                list.add(SettingEntry.cycle("ut_cts_fmt", "Формат",
+                        () -> VisualConfig.chatTimestampFormat == 1 ? "[HH:mm:ss]" : "[HH:mm]",
+                        () -> VisualConfig.chatTimestampFormat = (VisualConfig.chatTimestampFormat + 1) % 2));
+                list.add(SettingEntry.color("ut_cts_col", "Цвет времени",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.chatTimestampColorIndex),
+                        () -> VisualConfig.chatTimestampColorIndex = (VisualConfig.chatTimestampColorIndex + 1) % 7));
+            }
+            case DROP_CONFIRM -> {
+                list.add(SettingEntry.toggle("ut_dc_rar", "Только ценное", () -> VisualConfig.dropConfirmRareOnly,
+                        () -> VisualConfig.dropConfirmRareOnly = !VisualConfig.dropConfirmRareOnly));
+                list.add(SettingEntry.cycle("ut_dc_win", "Окно подтвержд.",
+                        () -> VisualConfig.dropConfirmWindowPreset == 0 ? "1.2 сек" : (VisualConfig.dropConfirmWindowPreset == 2 ? "2.5 сек" : "1.8 сек"),
+                        () -> VisualConfig.dropConfirmWindowPreset = (VisualConfig.dropConfirmWindowPreset + 1) % 3));
+            }
+            case SIGN_COPY -> {
+                list.add(SettingEntry.toggle("ut_sg_crd", "Добавлять XYZ", () -> VisualConfig.signCopyIncludeCoords,
+                        () -> VisualConfig.signCopyIncludeCoords = !VisualConfig.signCopyIncludeCoords));
+                list.add(SettingEntry.action("ut_sg_how", "Как копировать", "Shift+ПКМ", () -> VisualState.showToast("Нажми Shift+ПКМ по табличке!")));
+            }
+            case LOW_DURABILITY_SOUND -> {
+                list.add(SettingEntry.cycle("ut_lds_pct", "Порог прочности",
+                        () -> VisualConfig.lowDurabilityPctPreset == 0 ? "< 10%" : (VisualConfig.lowDurabilityPctPreset == 2 ? "< 25%" : "< 15%"),
+                        () -> VisualConfig.lowDurabilityPctPreset = (VisualConfig.lowDurabilityPctPreset + 1) % 3));
+                list.add(SettingEntry.toggle("ut_lds_arm", "Только броня", () -> VisualConfig.lowDurabilityArmorOnly,
+                        () -> VisualConfig.lowDurabilityArmorOnly = !VisualConfig.lowDurabilityArmorOnly));
+            }
+            case FPS_BOOST -> {
+                list.add(SettingEntry.cycle("ut_fb_md", "Режим буста",
+                        () -> VisualConfig.fpsBoostModePreset == 1 ? "Макс FPS" : "Баланс",
+                        () -> VisualConfig.fpsBoostModePreset = (VisualConfig.fpsBoostModePreset + 1) % 2));
+                list.add(SettingEntry.toggle("ut_fb_frm", "Скрыть дальн. рамки", () -> VisualConfig.fpsBoostHideFrames,
+                        () -> VisualConfig.fpsBoostHideFrames = !VisualConfig.fpsBoostHideFrames));
+            }
+            case SCREEN_BORDER_PULSE -> {
+                list.add(SettingEntry.cycle("ut_sbp_md", "Триггер пульса",
+                        () -> VisualConfig.screenBorderPulseMode == 0 ? "Низк. HP" : (VisualConfig.screenBorderPulseMode == 2 ? "Всегда" : "Удар + HP"),
+                        () -> VisualConfig.screenBorderPulseMode = (VisualConfig.screenBorderPulseMode + 1) % 3));
+                list.add(SettingEntry.color("ut_sbp_col", "Цвет рамки",
+                        () -> VisualConfig.getExtraColorLabel(VisualConfig.screenBorderColorIndex),
+                        () -> VisualConfig.screenBorderColorIndex = (VisualConfig.screenBorderColorIndex + 1) % 7));
+            }
+            case AUTO_TIPS_REMINDER -> {
+                list.add(SettingEntry.cycle("ut_atr_int", "Интервал",
+                        () -> VisualConfig.autoTipsIntervalPreset == 0 ? "2 мин" : (VisualConfig.autoTipsIntervalPreset == 2 ? "10 мин" : "5 мин"),
+                        () -> VisualConfig.autoTipsIntervalPreset = (VisualConfig.autoTipsIntervalPreset + 1) % 3));
+                list.add(SettingEntry.toggle("ut_atr_snd", "Звук сигнала", () -> VisualConfig.autoTipsSound,
+                        () -> VisualConfig.autoTipsSound = !VisualConfig.autoTipsSound));
+                list.add(SettingEntry.action("ut_atr_tst", "Напомнить сейчас", "Тест", VisualState::triggerTipsReminderNow));
+            }
+            case STATUS_VIBE -> {
+                list.add(SettingEntry.cycle("ut_sv_pr", "Статус игрока", VisualConfig::getStatusVibeText,
+                        () -> VisualConfig.statusVibePreset = (VisualConfig.statusVibePreset + 1) % 5));
+                list.add(SettingEntry.toggle("ut_sv_isl", "Показ в Island", () -> VisualConfig.statusVibeInIsland,
+                        () -> VisualConfig.statusVibeInIsland = !VisualConfig.statusVibeInIsland));
+            }
+            case HOTBAR_ANIMATOR -> {
+                list.add(SettingEntry.cycle("ut_ha_spd", "Скорость слота",
+                        () -> VisualConfig.hotbarAnimSpeedPreset == 0 ? "Быстрая" : (VisualConfig.hotbarAnimSpeedPreset == 2 ? "Плавная" : "Норм"),
+                        () -> VisualConfig.hotbarAnimSpeedPreset = (VisualConfig.hotbarAnimSpeedPreset + 1) % 3));
+                list.add(SettingEntry.toggle("ut_ha_glw", "Неоновая заливка", () -> VisualConfig.hotbarAnimGlow,
+                        () -> VisualConfig.hotbarAnimGlow = !VisualConfig.hotbarAnimGlow));
+            }
         }
 
         return list;
@@ -1067,6 +1494,10 @@ public class KryticMenuScreen extends Screen {
             }
             case UTILITIES -> {
                 list.add(SettingEntry.action("util_chat_drag", "Перетащить HUD", "Чат", this::openChatScreen));
+                list.add(SettingEntry.cycle("util_vibe", "Статус игрока", VisualConfig::getStatusVibeText,
+                        () -> VisualConfig.statusVibePreset = (VisualConfig.statusVibePreset + 1) % 5));
+                list.add(SettingEntry.cycle("util_hud_st", "Стиль HUD", VisualConfig::getHudStyleLabel,
+                        () -> VisualConfig.hudStyle = (VisualConfig.hudStyle + 1) % 4));
                 list.add(SettingEntry.cycle("util_zm", "Кратность Zoom", VisualConfig::getZoomPresetLabel,
                         () -> VisualConfig.zoomPreset = (VisualConfig.zoomPreset + 1) % 4));
                 list.add(SettingEntry.toggle("util_zm_sm", "Плавный Zoom", () -> VisualConfig.zoomSmooth,
@@ -1549,7 +1980,7 @@ public class KryticMenuScreen extends Screen {
             case "Зелён" -> 0xFF22C55E;
             case "Фиол" -> 0xFFA855F7;
             case "Красн" -> 0xFFEF4444;
-            case "Золот" -> 0xFFF59E0B;
+            case "Золот", "Золото" -> 0xFFF59E0B;
             case "Белый" -> 0xFFF8FAFC;
             case "Светл" -> 0xFFE2E8F0;
             case "Сервер" -> 0xFF64748B;

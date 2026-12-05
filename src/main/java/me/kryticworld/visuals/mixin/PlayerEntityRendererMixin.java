@@ -27,7 +27,10 @@ public class PlayerEntityRendererMixin {
         }
 
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.TIER_TEAM_TAG)) {
-            state.displayName = Text.literal("[KW] ").formatted(Formatting.AQUA).append(state.displayName);
+            if (!VisualConfig.tierTagSelfOnly || (client.player != null && player == client.player)) {
+                int tagRgb = VisualConfig.getExtraColorRgb(VisualConfig.tierTagColorIndex, 0f) & 0x00FFFFFF;
+                state.displayName = Text.literal(VisualConfig.getTierTagText()).withColor(tagRgb).append(state.displayName);
+            }
         }
 
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.NAMETAGS)) return;
@@ -38,8 +41,15 @@ public class PlayerEntityRendererMixin {
             if (entry != null) ping = entry.getLatency();
         }
         int hp = Math.round(player.getHealth() + player.getAbsorptionAmount());
-        state.displayName = state.displayName.copy()
-                .append(Text.literal(" [" + ping + "ms").formatted(Formatting.GRAY))
-                .append(Text.literal(" " + hp + "HP]").formatted(Formatting.GREEN));
+        if (VisualConfig.nametagsShowPing || VisualConfig.nametagsShowHp) {
+            var mutable = state.displayName.copy();
+            if (VisualConfig.nametagsShowPing) {
+                mutable.append(Text.literal(" [" + ping + "ms]").formatted(Formatting.GRAY));
+            }
+            if (VisualConfig.nametagsShowHp) {
+                mutable.append(Text.literal(" " + hp + "HP").formatted(Formatting.GREEN));
+            }
+            state.displayName = mutable;
+        }
     }
 }

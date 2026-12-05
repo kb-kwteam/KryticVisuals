@@ -241,7 +241,7 @@ public class TrailRenderer {
                     double vy = -Math.sin(pitchRad) * speed;
                     double vz = Math.cos(yawRad) * Math.cos(pitchRad) * speed;
 
-                    int rgb = VisualConfig.getAccentColor();
+                    int rgb = VisualConfig.getExtraColorRgb(VisualConfig.throwablesColorIndex, 0f);
                     int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
                     final double fGrav = grav;
 
@@ -269,10 +269,12 @@ public class TrailRenderer {
 
                             cx = nx; cy = ny; cz = nz;
                             if (client.world != null && !client.world.getBlockState(net.minecraft.util.math.BlockPos.ofFloored(cx, cy, cz)).isAir()) {
-                                float lx = (float) cx, ly = (float) cy + 0.05f, lz = (float) cz;
-                                float pulse = 0.35f + (float) Math.sin(now * 0.008) * 0.06f;
-                                KillEffectRenderer.drawSoftRing3D(vc, entry, lx, ly, lz, pulse * 0.45f, pulse, r, g, b, 235, 24);
-                                KillEffectRenderer.drawSphere3D(vc, entry, lx, ly + 0.08f, lz, 0.11f, 6, 8, r, g, b, 240);
+                                if (VisualConfig.throwablesLanding) {
+                                    float lx = (float) cx, ly = (float) cy + 0.05f, lz = (float) cz;
+                                    float pulse = 0.35f + (float) Math.sin(now * 0.008) * 0.06f;
+                                    KillEffectRenderer.drawSoftRing3D(vc, entry, lx, ly, lz, pulse * 0.45f, pulse, r, g, b, 235, 24);
+                                    KillEffectRenderer.drawSphere3D(vc, entry, lx, ly + 0.08f, lz, 0.11f, 6, 8, r, g, b, 240);
+                                }
                                 break;
                             }
                         }
@@ -293,7 +295,8 @@ public class TrailRenderer {
 
                     for (int i = 0; i < lines.size(); i++) {
                         String line = lines.get(i);
-                        double angle = (now * 0.00075) + (i * (2.0 * Math.PI / lines.size()));
+                        double spd = VisualConfig.lyricsOrbitSpeedPreset == 0 ? 0.00045 : (VisualConfig.lyricsOrbitSpeedPreset == 2 ? 0.00115 : 0.00075);
+                        double angle = (now * spd) + (i * (2.0 * Math.PI / lines.size()));
                         double radius = 1.65;
                         double lx = px + Math.cos(angle) * radius;
                         double ly = py + Math.sin(now * 0.002 + i) * 0.18 + (i == 0 ? 0.35 : -0.15 * i);
@@ -361,7 +364,7 @@ public class TrailRenderer {
                 var pos = bhr.getBlockPos();
                 int rgb = VisualConfig.getBlockOverlayArgb();
                 int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-                int a = 58;
+                int a = VisualConfig.blockFillAlphaPreset == 0 ? 32 : (VisualConfig.blockFillAlphaPreset == 2 ? 92 : 58);
                 float x1 = pos.getX() - 0.002f, y1 = pos.getY() - 0.002f, z1 = pos.getZ() - 0.002f;
                 float x2 = pos.getX() + 1.002f, y2 = pos.getY() + 1.002f, z2 = pos.getZ() + 1.002f;
 
@@ -392,7 +395,8 @@ public class TrailRenderer {
                         matrices.push();
                         matrices.translate(dp.x() - camPos.x, dp.y() + t * 0.75 - camPos.y, dp.z() - camPos.z);
                         matrices.multiply(camRot);
-                        matrices.scale(0.028f, -0.028f, 0.028f);
+                        float dScale = VisualConfig.damagePopupsScalePreset == 0 ? 0.020f : (VisualConfig.damagePopupsScalePreset == 2 ? 0.038f : 0.028f);
+                        matrices.scale(dScale, -dScale, dScale);
                         client.textRenderer.draw(
                                 txt, -tw * 0.5f, 0f, (alpha << 24) | 0xEF4444, true,
                                 matrices.peek().getPositionMatrix(), context.consumers(),

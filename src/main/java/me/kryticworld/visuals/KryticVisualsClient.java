@@ -113,18 +113,19 @@ public class KryticVisualsClient implements ClientModInitializer {
             if (VisualConfig.isEnabled(VisualConfig.ModuleId.SHULKER_PREVIEW)) {
                 var container = stack.get(net.minecraft.component.DataComponentTypes.CONTAINER);
                 if (container != null) {
+                    int maxShow = VisualConfig.shulkerCompact ? 4 : 7;
                     int shown = 0;
                     for (net.minecraft.item.ItemStack inner : container.iterateNonEmpty()) {
                         if (shown == 0) {
                             lines.add(net.minecraft.text.Text.literal("§bСодержимое:"));
                         }
-                        if (shown < 6) {
+                        if (shown < maxShow) {
                             lines.add(net.minecraft.text.Text.literal(" §7• §f" + inner.getName().getString() + " §7x" + inner.getCount()));
                         }
                         shown++;
                     }
-                    if (shown > 6) {
-                        lines.add(net.minecraft.text.Text.literal(" §8...и ещё " + (shown - 6)));
+                    if (shown > maxShow) {
+                        lines.add(net.minecraft.text.Text.literal(" §8...и ещё " + (shown - maxShow)));
                     }
                 }
             }
@@ -132,7 +133,7 @@ public class KryticVisualsClient implements ClientModInitializer {
                 int max = stack.getMaxDamage();
                 int rem = Math.max(0, max - stack.getDamage());
                 int pct = Math.round((rem * 100.0f) / Math.max(1, max));
-                String colorCode = pct > 50 ? "§a" : (pct > 20 ? "§e" : "§c");
+                String colorCode = !VisualConfig.exactDurabilityColor ? "§f" : (pct > 50 ? "§a" : (pct > 20 ? "§e" : "§c"));
                 lines.add(net.minecraft.text.Text.literal("§7Прочность: " + colorCode + rem + "§7/" + max + " (" + pct + "%)"));
             }
         });

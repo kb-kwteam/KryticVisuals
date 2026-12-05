@@ -151,7 +151,17 @@ public class VisualConfig {
         CHAT_ANTISPAM ("chat_antispam", "Anti-Spam чат",   ModuleTab.UTILITIES, true,  3, 0, 0),
         TAB_PING      ("tab_ping",      "Tab Ping (ms)",   ModuleTab.UTILITIES, true,  3, 0, 0),
         LOW_HP_HEARTBEAT("low_hp_heartbeat","Звук сердца", ModuleTab.UTILITIES, true,  3, 0, 0),
-        CHAT_HEADS    ("chat_heads",    "Значки в чате",   ModuleTab.UTILITIES, true,  3, 0, 0);
+        CHAT_HEADS    ("chat_heads",    "Значки в чате",   ModuleTab.UTILITIES, true,  3, 0, 0),
+        GAMMA_NIGHT   ("gamma_night",   "Слайдер яркости", ModuleTab.UTILITIES, false, 3, 0, 0),
+        CHAT_TIMESTAMPS("chat_timestamps","Время в чате",  ModuleTab.UTILITIES, true,  3, 0, 0),
+        DROP_CONFIRM  ("drop_confirm",  "Защита выброса Q",ModuleTab.UTILITIES, true,  3, 0, 0),
+        SIGN_COPY     ("sign_copy",     "Копир. табличек", ModuleTab.UTILITIES, true,  3, 0, 0),
+        LOW_DURABILITY_SOUND("low_durability_sound","Звук слома брони",ModuleTab.UTILITIES,true,3,0,0),
+        FPS_BOOST     ("fps_boost",     "Умный буст FPS",  ModuleTab.UTILITIES, false, 3, 0, 0),
+        SCREEN_BORDER_PULSE("screen_border_pulse","Пульс экрана",ModuleTab.UTILITIES,true,3,0,0),
+        AUTO_TIPS_REMINDER("auto_tips_reminder","Напоминалка",ModuleTab.UTILITIES,false,3,0,0),
+        STATUS_VIBE   ("status_vibe",   "Профиль статуса", ModuleTab.UTILITIES, true,  3, 0, 0),
+        HOTBAR_ANIMATOR("hotbar_animator","Плавный хотбар",ModuleTab.UTILITIES, true,  3, 0, 0);
 
         public final String key;
         public final String displayName;
@@ -262,7 +272,67 @@ public class VisualConfig {
     public static boolean keystrokesShowCps    = true;
     public static boolean keystrokesShowSpace  = true;
     public static boolean armorShowExact       = false;
+    public static boolean armorHorizontal      = true;
+    public static boolean armorShowDurabilityBar = true;
     public static boolean scoreboardHideNumbers = true;
+
+    // Extended per-module HUD settings
+    public static int islandStyle              = 0; // 0:Pulse Pill, 1:Классик, 2:Минимал
+    public static boolean coordsShowY          = true;
+    public static boolean coordsShowNether     = false;
+    public static boolean potionsShowIcons     = true;
+    public static boolean targetShowWinBadge   = true;
+    public static boolean targetShowArmor      = true;
+    public static int bossbarStyle             = 0; // 0:Градиент, 1:Стекло, 2:Неон
+    public static int bossbarMaxCount          = 3; // 1..3
+    public static int cpsFormatPreset          = 0; // 0:L|R, 1:ЛКМ, 2:Всего
+    public static boolean serverInfoShowSession = true;
+    public static boolean cooldownsShowBars    = true;
+    public static boolean tpsPingShowMs        = true;
+    public static boolean tpsPingShowTps       = true;
+    public static int comboLabelPreset         = 0; // 0:Combo, 1:Hits, 2:Streak
+    public static boolean inventoryShowGrid    = true;
+    public static boolean inventoryShowTitle   = false;
+    public static boolean compassShowDegrees   = false;
+    public static boolean clock24h             = true;
+    public static boolean clockShowMcTime      = true;
+    public static boolean biomeShowHeight      = false;
+    public static boolean fpsGraphFill         = true;
+    public static boolean fpsGraphShowAvg      = true;
+    public static int speedUnitPreset          = 0; // 0:BPS, 1:Km/h, 2:Blocks
+    public static boolean speedIncludeY        = false;
+    public static boolean sessionShowKd        = true;
+    public static boolean heldItemShowBar      = true;
+    public static boolean heldItemExactNum     = true;
+    public static boolean pingGraphColorCoded  = true;
+    public static boolean mediaHudShowTime     = true;
+    public static boolean keystrokesSmoothFade = true;
+    public static int mousestrokesSensPreset   = 1; // 0:Низк, 1:Норм, 2:Высок
+    public static boolean mousestrokesClicks   = true;
+    public static boolean mousestrokesTrail    = true;
+    public static boolean saturationFoodPreview = true;
+    public static boolean saturationShowBar    = true;
+    public static boolean saturationCompact    = false;
+    public static int armorProtRefDmgPreset    = 0; // 0:8HP, 1:12HP, 2:20HP
+    public static boolean armorProtShowEpf     = true;
+    public static boolean armorProtShowBar     = true;
+    public static boolean stopwatchShowTenths  = true;
+    public static boolean resourcePackShowCount = true;
+    public static boolean resourcePackShowDef  = true;
+    public static int pickupLoggerLimit        = 4;
+    public static int combatLogLimit           = 4;
+    public static boolean killCounterShowKd    = true;
+    public static boolean pvpSuppliesCompact   = false;
+    public static boolean offhandShowTotal     = true;
+    public static int alertArmorPctPreset      = 1; // 0:10%, 1:15%, 2:25%
+    public static int alertPotionSecPreset     = 1; // 0:5с, 1:10с, 2:15с
+    public static int alertLowHpPreset         = 1; // 0:4HP, 1:6HP, 2:8HP
+    public static int alertFallDistPreset      = 0; // 0:4.5м, 1:6м, 2:8м
+    public static int alertFireworkMinPreset   = 1; // 0:2, 1:4, 2:8
+    public static int alertHungerMinPreset     = 1; // 0:4, 1:6, 2:8
+    public static int alertLagPingPreset       = 1; // 0:140ms, 1:180ms, 2:250ms
+    public static boolean alertPulseAnim       = true;
+    public static boolean alertSoundCue        = false;
     public static boolean potionsAlwaysShow    = false;
     public static boolean potionsShowBars      = true;
     public static boolean targetShowHpNumbers  = true;
@@ -352,6 +422,102 @@ public class VisualConfig {
     public static boolean mufflePortal         = true;
     public static boolean muffleMinecart       = true;
     public static int activeProfileIndex       = 0; // 0:Основной, 1:PvP, 2:Стройка
+
+    // Extended Visuals per-module settings
+    public static int noHurtCamStrengthPreset  = 0; // 0:0% Выкл, 1:25%, 2:50%
+    public static boolean tntTimerBar          = true;
+    public static boolean itemPhysicsSpin      = true;
+    public static int hitmarkerSizePreset      = 1; // 0:Мал, 1:Сред, 2:Бол
+    public static int hitmarkerColorIndex      = 6; // 0..5 + Белый(6)
+    public static int blockFillAlphaPreset     = 1; // 0:12%, 1:22%, 2:35%
+    public static int ambientPartsType         = 0; // 0:Микс, 1:Снег, 2:Искры
+    public static int ambientPartsDensity      = 1;
+    public static int santaHatColorPreset      = 0; // 0:Красный, 1:Голуб, 2:Фиол, 3:Акцент
+    public static int lowShieldOffsetPreset    = 1; // 0:Станд, 1:Ниже, 2:Мини
+    public static int damagePopupsScalePreset  = 1; // 0:Мал, 1:Сред, 2:Бол
+    public static int throwablesColorIndex     = 2; // 0..6
+    public static boolean throwablesLanding    = true;
+    public static boolean nametagsShowPing     = true;
+    public static boolean nametagsShowHp       = true;
+    public static boolean particleLimiterExplosions = true;
+    public static int lyricsOrbitSpeedPreset   = 1;
+    public static int totemPopColorIndex       = 2;
+    public static int blockPlaceColorIndex     = 0;
+    public static int entityCullingDistPreset  = 1; // 0:20б, 1:28б, 2:40б
+    public static int itemSwayStrengthPreset   = 1; // 0:Слабо, 1:Норм, 2:Сильно
+    public static int itemSwaySmoothPreset     = 1;
+    public static int cameraRollStrengthPreset = 1; // 0:0.6x, 1:1.0x, 2:1.5x
+    public static boolean cameraRollOnTurn     = true;
+    public static int glowingLootColorIndex    = 0;
+    public static boolean glowingLootRareOnly  = false;
+    public static int glowingLootDistPreset    = 1; // 0:14б, 1:24б, 2:36б
+    public static int fallingLeavesDensity     = 1;
+    public static boolean fallingLeavesDust    = true;
+    public static int fallingLeavesStyle       = 0; // 0:Биом, 1:Сакура, 2:Бледн
+    public static boolean subtleFireSparks     = true;
+    public static boolean subtleLanternGlow    = true;
+    public static int chunkBordersColorIndex   = 2;
+    public static boolean chunkBordersSubchunks = true;
+    public static int chunkBordersHeightPreset = 1;
+    public static int lightOverlayMode         = 0; // 0:Свет=0, 1:<=7
+    public static int lightOverlayRadiusPreset = 1; // 0:5б, 1:7б, 2:9б
+    public static int lightOverlayColorIndex   = 5;
+    public static int graffitiColorIndex       = 0;
+    public static int graffitiScalePreset      = 1;
+    public static int buildingShapeType        = 0; // 0:Сфера, 1:Цилиндр, 2:Куб
+    public static int buildingShapeColorIndex  = 2;
+    public static int tierTagPreset            = 0; // 0:[KW], 1:[PRO], 2:[VIP], 3:[TEAM]
+    public static int tierTagColorIndex        = 2;
+    public static boolean tierTagSelfOnly      = false;
+    public static int capeStylePreset          = 0; // 0:Ветер, 1:Шёлк, 2:Пульс
+    public static boolean capeShowStripe       = true;
+
+    // Extended Utilities settings (+ 10 new utilities)
+    public static boolean autoSprintInWater    = false;
+    public static boolean freelookInvertY      = false;
+    public static int cameraNoClipDistPreset   = 1; // 0:4.0, 1:5.5, 2:7.0
+    public static int streamerAliasPreset      = 0; // 0:KryticUser, 1:Player_***, 2:Аноним
+    public static boolean streamerHideServer   = false;
+    public static boolean totemTrackerToast    = true;
+    public static int autoReconnectDelayPreset = 1; // 0:3с, 1:5с, 2:10с
+    public static int autoRespawnDelayPreset   = 0; // 0:0с, 1:0.5с, 2:1.5с
+    public static boolean cooldownAlertSound   = true;
+    public static int chatCoordsFormatPreset   = 0; // 0:Кратко, 1:Подробно
+    public static boolean shulkerCompact       = false;
+    public static boolean exactDurabilityColor = true;
+    public static int chatMentionSoundPreset   = 0; // 0:Колокол, 1:Клик, 2:Сфера
+    public static int chatAntiSpamWindowPreset = 1; // 0:4с, 1:6с, 2:10с
+    public static boolean tabPingColorCoded    = true;
+    public static boolean deathCoordsCopyClip  = false;
+    public static int uiSoundsVolumePreset     = 1;
+    public static int autoGgDelayPreset        = 0;
+    public static int autoGgPhrasePreset       = 0; // 0:gg, 1:gg wp!, 2:удачи!
+    public static int toastsDurationPreset     = 1; // 0:2.5с, 1:4.0с, 2:6.0с
+    public static boolean toastsPlaySound      = false;
+    public static int lowHpHeartbeatThresh     = 1; // 0:<=4, 1:<=6, 2:<=8
+    public static int lowHpHeartbeatVol        = 1;
+    public static boolean lowHpHungerCue       = true;
+    public static int chatHeadsStylePreset     = 0; // 0:▪, 1:●, 2:★
+    public static int chatHeadsColorMode       = 0; // 0:Уник., 1:Акцент, 2:Голуб
+    public static int gammaNightLevelPreset    = 1; // 0:50%, 1:100%, 2:150%, 3:Макс
+    public static boolean gammaNightCavesOnly  = false;
+    public static int chatTimestampFormat      = 0; // 0:HH:mm, 1:HH:mm:ss
+    public static int chatTimestampColorIndex  = 2;
+    public static boolean dropConfirmRareOnly  = true;
+    public static int dropConfirmWindowPreset  = 1; // 0:1.2с, 1:1.8с, 2:2.5с
+    public static boolean signCopyIncludeCoords = false;
+    public static int lowDurabilityPctPreset   = 1; // 0:10%, 1:15%, 2:25%
+    public static boolean lowDurabilityArmorOnly = false;
+    public static int fpsBoostModePreset       = 0; // 0:Баланс, 1:Макс FPS
+    public static boolean fpsBoostHideFrames   = true;
+    public static int screenBorderPulseMode    = 1; // 0:Низк.HP, 1:Удар+HP, 2:Пульс
+    public static int screenBorderColorIndex   = 5; // Красный
+    public static int autoTipsIntervalPreset   = 1; // 0:2м, 1:5м, 2:10м
+    public static boolean autoTipsSound        = true;
+    public static int statusVibePreset         = 0; // 0..4
+    public static boolean statusVibeInIsland   = true;
+    public static int hotbarAnimSpeedPreset    = 1; // 0:Быстр, 1:Норм, 2:Плавн
+    public static boolean hotbarAnimGlow       = true;
 
     private static final int[] BG_ALPHAS = { 0x78, 0xA8, 0x52, 0x30, 0x00 };
     private static final String[] BG_LABELS = { "48%", "65%", "32%", "18%", "0%" };
@@ -768,9 +934,44 @@ public class VisualConfig {
     public static String getHudStyleLabel() {
         return switch (clampInt(hudStyle, 0, 3)) {
             case 1 -> "Неон";
-            case 2 -> "Минимал";
+            case 2 -> "Стекло";
             case 3 -> "Прозрачн";
-            default -> "Стекло";
+            default -> "Pulse";
+        };
+    }
+
+    public static String getIslandStyleLabel() {
+        return switch (clampInt(islandStyle, 0, 2)) {
+            case 1 -> "Классика";
+            case 2 -> "Минимал";
+            default -> "Pulse Pill";
+        };
+    }
+
+    public static String getStatusVibeText() {
+        return switch (clampInt(statusVibePreset, 0, 4)) {
+            case 1 -> "PvP Arena";
+            case 2 -> "Grind";
+            case 3 -> "Стройка";
+            case 4 -> "Chill";
+            default -> "KryticWorld";
+        };
+    }
+
+    public static String getTierTagText() {
+        return switch (clampInt(tierTagPreset, 0, 3)) {
+            case 1 -> "[PRO] ";
+            case 2 -> "[VIP] ";
+            case 3 -> "[TEAM] ";
+            default -> "[KW] ";
+        };
+    }
+
+    public static String getBuildingShapeLabel() {
+        return switch (clampInt(buildingShapeType, 0, 2)) {
+            case 1 -> "Цилиндр";
+            case 2 -> "Куб";
+            default -> "Сфера";
         };
     }
 
@@ -807,10 +1008,12 @@ public class VisualConfig {
     }
 
     public static String getGraffitiLabel() {
-        return switch (clampInt(graffitiStyle, 0, 3)) {
+        return switch (clampInt(graffitiStyle, 0, 5)) {
             case 1 -> "GG WP";
-            case 2 -> "Молния ⚡";
+            case 2 -> "Молния";
             case 3 -> "Звезда ★";
+            case 4 -> "ТОП #1";
+            case 5 -> "KW TEAM";
             default -> "KRYTIC";
         };
     }
@@ -986,6 +1189,7 @@ public class VisualConfig {
             muffleWeather           = readBool(props, "util.muffleWeather", true);
             mufflePortal            = readBool(props, "util.mufflePortal", true);
             muffleMinecart          = readBool(props, "util.muffleMinecart", true);
+            loadExtended(props);
         } catch (IOException ignored) {
         }
     }
@@ -1084,6 +1288,7 @@ public class VisualConfig {
         props.setProperty("util.muffleWeather", String.valueOf(muffleWeather));
         props.setProperty("util.mufflePortal", String.valueOf(mufflePortal));
         props.setProperty("util.muffleMinecart", String.valueOf(muffleMinecart));
+        saveExtended(props);
 
         Path path = currentConfigPath();
         try {
@@ -1111,6 +1316,316 @@ public class VisualConfig {
             Files.writeString(ACTIVE_PROFILE_META, String.valueOf(activeProfileIndex));
         } catch (IOException ignored) {
         }
+    }
+
+    private static void loadExtended(Properties p) {
+        armorHorizontal = readBool(p, "ext.armorHorizontal", true);
+        armorShowDurabilityBar = readBool(p, "ext.armorShowDurabilityBar", true);
+        islandStyle = clampInt(parseInt(p.getProperty("ext.islandStyle"), 0), 0, 2);
+        coordsShowY = readBool(p, "ext.coordsShowY", true);
+        coordsShowNether = readBool(p, "ext.coordsShowNether", false);
+        potionsShowIcons = readBool(p, "ext.potionsShowIcons", true);
+        targetShowWinBadge = readBool(p, "ext.targetShowWinBadge", true);
+        targetShowArmor = readBool(p, "ext.targetShowArmor", true);
+        bossbarStyle = clampInt(parseInt(p.getProperty("ext.bossbarStyle"), 0), 0, 2);
+        bossbarMaxCount = clampInt(parseInt(p.getProperty("ext.bossbarMaxCount"), 3), 1, 3);
+        cpsFormatPreset = clampInt(parseInt(p.getProperty("ext.cpsFormatPreset"), 0), 0, 2);
+        serverInfoShowSession = readBool(p, "ext.serverInfoShowSession", true);
+        cooldownsShowBars = readBool(p, "ext.cooldownsShowBars", true);
+        tpsPingShowMs = readBool(p, "ext.tpsPingShowMs", true);
+        tpsPingShowTps = readBool(p, "ext.tpsPingShowTps", true);
+        comboLabelPreset = clampInt(parseInt(p.getProperty("ext.comboLabelPreset"), 0), 0, 2);
+        inventoryShowGrid = readBool(p, "ext.inventoryShowGrid", true);
+        inventoryShowTitle = readBool(p, "ext.inventoryShowTitle", false);
+        compassShowDegrees = readBool(p, "ext.compassShowDegrees", false);
+        clock24h = readBool(p, "ext.clock24h", true);
+        clockShowMcTime = readBool(p, "ext.clockShowMcTime", true);
+        biomeShowHeight = readBool(p, "ext.biomeShowHeight", false);
+        fpsGraphFill = readBool(p, "ext.fpsGraphFill", true);
+        fpsGraphShowAvg = readBool(p, "ext.fpsGraphShowAvg", true);
+        speedUnitPreset = clampInt(parseInt(p.getProperty("ext.speedUnitPreset"), 0), 0, 2);
+        speedIncludeY = readBool(p, "ext.speedIncludeY", false);
+        sessionShowKd = readBool(p, "ext.sessionShowKd", true);
+        heldItemShowBar = readBool(p, "ext.heldItemShowBar", true);
+        heldItemExactNum = readBool(p, "ext.heldItemExactNum", true);
+        pingGraphColorCoded = readBool(p, "ext.pingGraphColorCoded", true);
+        mediaHudShowTime = readBool(p, "ext.mediaHudShowTime", true);
+        keystrokesSmoothFade = readBool(p, "ext.keystrokesSmoothFade", true);
+        mousestrokesSensPreset = clampInt(parseInt(p.getProperty("ext.mousestrokesSensPreset"), 1), 0, 2);
+        mousestrokesClicks = readBool(p, "ext.mousestrokesClicks", true);
+        mousestrokesTrail = readBool(p, "ext.mousestrokesTrail", true);
+        saturationFoodPreview = readBool(p, "ext.saturationFoodPreview", true);
+        saturationShowBar = readBool(p, "ext.saturationShowBar", true);
+        saturationCompact = readBool(p, "ext.saturationCompact", false);
+        armorProtRefDmgPreset = clampInt(parseInt(p.getProperty("ext.armorProtRefDmgPreset"), 0), 0, 2);
+        armorProtShowEpf = readBool(p, "ext.armorProtShowEpf", true);
+        armorProtShowBar = readBool(p, "ext.armorProtShowBar", true);
+        stopwatchShowTenths = readBool(p, "ext.stopwatchShowTenths", true);
+        resourcePackShowCount = readBool(p, "ext.resourcePackShowCount", true);
+        resourcePackShowDef = readBool(p, "ext.resourcePackShowDef", true);
+        pickupLoggerLimit = clampInt(parseInt(p.getProperty("ext.pickupLoggerLimit"), 4), 2, 6);
+        combatLogLimit = clampInt(parseInt(p.getProperty("ext.combatLogLimit"), 4), 2, 6);
+        killCounterShowKd = readBool(p, "ext.killCounterShowKd", true);
+        pvpSuppliesCompact = readBool(p, "ext.pvpSuppliesCompact", false);
+        offhandShowTotal = readBool(p, "ext.offhandShowTotal", true);
+        alertArmorPctPreset = clampInt(parseInt(p.getProperty("ext.alertArmorPctPreset"), 1), 0, 2);
+        alertPotionSecPreset = clampInt(parseInt(p.getProperty("ext.alertPotionSecPreset"), 1), 0, 2);
+        alertLowHpPreset = clampInt(parseInt(p.getProperty("ext.alertLowHpPreset"), 1), 0, 2);
+        alertFallDistPreset = clampInt(parseInt(p.getProperty("ext.alertFallDistPreset"), 0), 0, 2);
+        alertFireworkMinPreset = clampInt(parseInt(p.getProperty("ext.alertFireworkMinPreset"), 1), 0, 2);
+        alertHungerMinPreset = clampInt(parseInt(p.getProperty("ext.alertHungerMinPreset"), 1), 0, 2);
+        alertLagPingPreset = clampInt(parseInt(p.getProperty("ext.alertLagPingPreset"), 1), 0, 2);
+        alertPulseAnim = readBool(p, "ext.alertPulseAnim", true);
+        alertSoundCue = readBool(p, "ext.alertSoundCue", false);
+
+        noHurtCamStrengthPreset = clampInt(parseInt(p.getProperty("ext.noHurtCamStrengthPreset"), 0), 0, 2);
+        tntTimerBar = readBool(p, "ext.tntTimerBar", true);
+        itemPhysicsSpin = readBool(p, "ext.itemPhysicsSpin", true);
+        hitmarkerSizePreset = clampInt(parseInt(p.getProperty("ext.hitmarkerSizePreset"), 1), 0, 2);
+        hitmarkerColorIndex = clampInt(parseInt(p.getProperty("ext.hitmarkerColorIndex"), 6), 0, 6);
+        blockFillAlphaPreset = clampInt(parseInt(p.getProperty("ext.blockFillAlphaPreset"), 1), 0, 2);
+        ambientPartsType = clampInt(parseInt(p.getProperty("ext.ambientPartsType"), 0), 0, 2);
+        ambientPartsDensity = clampInt(parseInt(p.getProperty("ext.ambientPartsDensity"), 1), 0, 2);
+        santaHatColorPreset = clampInt(parseInt(p.getProperty("ext.santaHatColorPreset"), 0), 0, 3);
+        lowShieldOffsetPreset = clampInt(parseInt(p.getProperty("ext.lowShieldOffsetPreset"), 1), 0, 2);
+        damagePopupsScalePreset = clampInt(parseInt(p.getProperty("ext.damagePopupsScalePreset"), 1), 0, 2);
+        throwablesColorIndex = clampInt(parseInt(p.getProperty("ext.throwablesColorIndex"), 2), 0, 6);
+        throwablesLanding = readBool(p, "ext.throwablesLanding", true);
+        nametagsShowPing = readBool(p, "ext.nametagsShowPing", true);
+        nametagsShowHp = readBool(p, "ext.nametagsShowHp", true);
+        particleLimiterExplosions = readBool(p, "ext.particleLimiterExplosions", true);
+        lyricsOrbitSpeedPreset = clampInt(parseInt(p.getProperty("ext.lyricsOrbitSpeedPreset"), 1), 0, 2);
+        totemPopColorIndex = clampInt(parseInt(p.getProperty("ext.totemPopColorIndex"), 2), 0, 6);
+        blockPlaceColorIndex = clampInt(parseInt(p.getProperty("ext.blockPlaceColorIndex"), 0), 0, 6);
+        entityCullingDistPreset = clampInt(parseInt(p.getProperty("ext.entityCullingDistPreset"), 1), 0, 2);
+        itemSwayStrengthPreset = clampInt(parseInt(p.getProperty("ext.itemSwayStrengthPreset"), 1), 0, 2);
+        itemSwaySmoothPreset = clampInt(parseInt(p.getProperty("ext.itemSwaySmoothPreset"), 1), 0, 2);
+        cameraRollStrengthPreset = clampInt(parseInt(p.getProperty("ext.cameraRollStrengthPreset"), 1), 0, 2);
+        cameraRollOnTurn = readBool(p, "ext.cameraRollOnTurn", true);
+        glowingLootColorIndex = clampInt(parseInt(p.getProperty("ext.glowingLootColorIndex"), 0), 0, 6);
+        glowingLootRareOnly = readBool(p, "ext.glowingLootRareOnly", false);
+        glowingLootDistPreset = clampInt(parseInt(p.getProperty("ext.glowingLootDistPreset"), 1), 0, 2);
+        fallingLeavesDensity = clampInt(parseInt(p.getProperty("ext.fallingLeavesDensity"), 1), 0, 2);
+        fallingLeavesDust = readBool(p, "ext.fallingLeavesDust", true);
+        fallingLeavesStyle = clampInt(parseInt(p.getProperty("ext.fallingLeavesStyle"), 0), 0, 2);
+        subtleFireSparks = readBool(p, "ext.subtleFireSparks", true);
+        subtleLanternGlow = readBool(p, "ext.subtleLanternGlow", true);
+        chunkBordersColorIndex = clampInt(parseInt(p.getProperty("ext.chunkBordersColorIndex"), 2), 0, 6);
+        chunkBordersSubchunks = readBool(p, "ext.chunkBordersSubchunks", true);
+        chunkBordersHeightPreset = clampInt(parseInt(p.getProperty("ext.chunkBordersHeightPreset"), 1), 0, 2);
+        lightOverlayMode = clampInt(parseInt(p.getProperty("ext.lightOverlayMode"), 0), 0, 1);
+        lightOverlayRadiusPreset = clampInt(parseInt(p.getProperty("ext.lightOverlayRadiusPreset"), 1), 0, 2);
+        lightOverlayColorIndex = clampInt(parseInt(p.getProperty("ext.lightOverlayColorIndex"), 5), 0, 6);
+        graffitiColorIndex = clampInt(parseInt(p.getProperty("ext.graffitiColorIndex"), 0), 0, 6);
+        graffitiScalePreset = clampInt(parseInt(p.getProperty("ext.graffitiScalePreset"), 1), 0, 2);
+        buildingShapeType = clampInt(parseInt(p.getProperty("ext.buildingShapeType"), 0), 0, 2);
+        buildingShapeColorIndex = clampInt(parseInt(p.getProperty("ext.buildingShapeColorIndex"), 2), 0, 6);
+        tierTagPreset = clampInt(parseInt(p.getProperty("ext.tierTagPreset"), 0), 0, 3);
+        tierTagColorIndex = clampInt(parseInt(p.getProperty("ext.tierTagColorIndex"), 2), 0, 6);
+        tierTagSelfOnly = readBool(p, "ext.tierTagSelfOnly", false);
+        capeStylePreset = clampInt(parseInt(p.getProperty("ext.capeStylePreset"), 0), 0, 2);
+        capeShowStripe = readBool(p, "ext.capeShowStripe", true);
+
+        autoSprintInWater = readBool(p, "ext.autoSprintInWater", false);
+        freelookInvertY = readBool(p, "ext.freelookInvertY", false);
+        cameraNoClipDistPreset = clampInt(parseInt(p.getProperty("ext.cameraNoClipDistPreset"), 1), 0, 2);
+        streamerAliasPreset = clampInt(parseInt(p.getProperty("ext.streamerAliasPreset"), 0), 0, 2);
+        streamerHideServer = readBool(p, "ext.streamerHideServer", false);
+        totemTrackerToast = readBool(p, "ext.totemTrackerToast", true);
+        autoReconnectDelayPreset = clampInt(parseInt(p.getProperty("ext.autoReconnectDelayPreset"), 1), 0, 2);
+        autoRespawnDelayPreset = clampInt(parseInt(p.getProperty("ext.autoRespawnDelayPreset"), 0), 0, 2);
+        cooldownAlertSound = readBool(p, "ext.cooldownAlertSound", true);
+        chatCoordsFormatPreset = clampInt(parseInt(p.getProperty("ext.chatCoordsFormatPreset"), 0), 0, 1);
+        shulkerCompact = readBool(p, "ext.shulkerCompact", false);
+        exactDurabilityColor = readBool(p, "ext.exactDurabilityColor", true);
+        chatMentionSoundPreset = clampInt(parseInt(p.getProperty("ext.chatMentionSoundPreset"), 0), 0, 2);
+        chatAntiSpamWindowPreset = clampInt(parseInt(p.getProperty("ext.chatAntiSpamWindowPreset"), 1), 0, 2);
+        tabPingColorCoded = readBool(p, "ext.tabPingColorCoded", true);
+        deathCoordsCopyClip = readBool(p, "ext.deathCoordsCopyClip", false);
+        uiSoundsVolumePreset = clampInt(parseInt(p.getProperty("ext.uiSoundsVolumePreset"), 1), 0, 2);
+        autoGgDelayPreset = clampInt(parseInt(p.getProperty("ext.autoGgDelayPreset"), 0), 0, 2);
+        autoGgPhrasePreset = clampInt(parseInt(p.getProperty("ext.autoGgPhrasePreset"), 0), 0, 2);
+        toastsDurationPreset = clampInt(parseInt(p.getProperty("ext.toastsDurationPreset"), 1), 0, 2);
+        toastsPlaySound = readBool(p, "ext.toastsPlaySound", false);
+        lowHpHeartbeatThresh = clampInt(parseInt(p.getProperty("ext.lowHpHeartbeatThresh"), 1), 0, 2);
+        lowHpHeartbeatVol = clampInt(parseInt(p.getProperty("ext.lowHpHeartbeatVol"), 1), 0, 2);
+        lowHpHungerCue = readBool(p, "ext.lowHpHungerCue", true);
+        chatHeadsStylePreset = clampInt(parseInt(p.getProperty("ext.chatHeadsStylePreset"), 0), 0, 2);
+        chatHeadsColorMode = clampInt(parseInt(p.getProperty("ext.chatHeadsColorMode"), 0), 0, 2);
+        gammaNightLevelPreset = clampInt(parseInt(p.getProperty("ext.gammaNightLevelPreset"), 1), 0, 3);
+        gammaNightCavesOnly = readBool(p, "ext.gammaNightCavesOnly", false);
+        chatTimestampFormat = clampInt(parseInt(p.getProperty("ext.chatTimestampFormat"), 0), 0, 1);
+        chatTimestampColorIndex = clampInt(parseInt(p.getProperty("ext.chatTimestampColorIndex"), 2), 0, 6);
+        dropConfirmRareOnly = readBool(p, "ext.dropConfirmRareOnly", true);
+        dropConfirmWindowPreset = clampInt(parseInt(p.getProperty("ext.dropConfirmWindowPreset"), 1), 0, 2);
+        signCopyIncludeCoords = readBool(p, "ext.signCopyIncludeCoords", false);
+        lowDurabilityPctPreset = clampInt(parseInt(p.getProperty("ext.lowDurabilityPctPreset"), 1), 0, 2);
+        lowDurabilityArmorOnly = readBool(p, "ext.lowDurabilityArmorOnly", false);
+        fpsBoostModePreset = clampInt(parseInt(p.getProperty("ext.fpsBoostModePreset"), 0), 0, 1);
+        fpsBoostHideFrames = readBool(p, "ext.fpsBoostHideFrames", true);
+        screenBorderPulseMode = clampInt(parseInt(p.getProperty("ext.screenBorderPulseMode"), 1), 0, 2);
+        screenBorderColorIndex = clampInt(parseInt(p.getProperty("ext.screenBorderColorIndex"), 5), 0, 6);
+        autoTipsIntervalPreset = clampInt(parseInt(p.getProperty("ext.autoTipsIntervalPreset"), 1), 0, 2);
+        autoTipsSound = readBool(p, "ext.autoTipsSound", true);
+        statusVibePreset = clampInt(parseInt(p.getProperty("ext.statusVibePreset"), 0), 0, 4);
+        statusVibeInIsland = readBool(p, "ext.statusVibeInIsland", true);
+        hotbarAnimSpeedPreset = clampInt(parseInt(p.getProperty("ext.hotbarAnimSpeedPreset"), 1), 0, 2);
+        hotbarAnimGlow = readBool(p, "ext.hotbarAnimGlow", true);
+    }
+
+    private static void saveExtended(Properties p) {
+        p.setProperty("ext.armorHorizontal", String.valueOf(armorHorizontal));
+        p.setProperty("ext.armorShowDurabilityBar", String.valueOf(armorShowDurabilityBar));
+        p.setProperty("ext.islandStyle", String.valueOf(islandStyle));
+        p.setProperty("ext.coordsShowY", String.valueOf(coordsShowY));
+        p.setProperty("ext.coordsShowNether", String.valueOf(coordsShowNether));
+        p.setProperty("ext.potionsShowIcons", String.valueOf(potionsShowIcons));
+        p.setProperty("ext.targetShowWinBadge", String.valueOf(targetShowWinBadge));
+        p.setProperty("ext.targetShowArmor", String.valueOf(targetShowArmor));
+        p.setProperty("ext.bossbarStyle", String.valueOf(bossbarStyle));
+        p.setProperty("ext.bossbarMaxCount", String.valueOf(bossbarMaxCount));
+        p.setProperty("ext.cpsFormatPreset", String.valueOf(cpsFormatPreset));
+        p.setProperty("ext.serverInfoShowSession", String.valueOf(serverInfoShowSession));
+        p.setProperty("ext.cooldownsShowBars", String.valueOf(cooldownsShowBars));
+        p.setProperty("ext.tpsPingShowMs", String.valueOf(tpsPingShowMs));
+        p.setProperty("ext.tpsPingShowTps", String.valueOf(tpsPingShowTps));
+        p.setProperty("ext.comboLabelPreset", String.valueOf(comboLabelPreset));
+        p.setProperty("ext.inventoryShowGrid", String.valueOf(inventoryShowGrid));
+        p.setProperty("ext.inventoryShowTitle", String.valueOf(inventoryShowTitle));
+        p.setProperty("ext.compassShowDegrees", String.valueOf(compassShowDegrees));
+        p.setProperty("ext.clock24h", String.valueOf(clock24h));
+        p.setProperty("ext.clockShowMcTime", String.valueOf(clockShowMcTime));
+        p.setProperty("ext.biomeShowHeight", String.valueOf(biomeShowHeight));
+        p.setProperty("ext.fpsGraphFill", String.valueOf(fpsGraphFill));
+        p.setProperty("ext.fpsGraphShowAvg", String.valueOf(fpsGraphShowAvg));
+        p.setProperty("ext.speedUnitPreset", String.valueOf(speedUnitPreset));
+        p.setProperty("ext.speedIncludeY", String.valueOf(speedIncludeY));
+        p.setProperty("ext.sessionShowKd", String.valueOf(sessionShowKd));
+        p.setProperty("ext.heldItemShowBar", String.valueOf(heldItemShowBar));
+        p.setProperty("ext.heldItemExactNum", String.valueOf(heldItemExactNum));
+        p.setProperty("ext.pingGraphColorCoded", String.valueOf(pingGraphColorCoded));
+        p.setProperty("ext.mediaHudShowTime", String.valueOf(mediaHudShowTime));
+        p.setProperty("ext.keystrokesSmoothFade", String.valueOf(keystrokesSmoothFade));
+        p.setProperty("ext.mousestrokesSensPreset", String.valueOf(mousestrokesSensPreset));
+        p.setProperty("ext.mousestrokesClicks", String.valueOf(mousestrokesClicks));
+        p.setProperty("ext.mousestrokesTrail", String.valueOf(mousestrokesTrail));
+        p.setProperty("ext.saturationFoodPreview", String.valueOf(saturationFoodPreview));
+        p.setProperty("ext.saturationShowBar", String.valueOf(saturationShowBar));
+        p.setProperty("ext.saturationCompact", String.valueOf(saturationCompact));
+        p.setProperty("ext.armorProtRefDmgPreset", String.valueOf(armorProtRefDmgPreset));
+        p.setProperty("ext.armorProtShowEpf", String.valueOf(armorProtShowEpf));
+        p.setProperty("ext.armorProtShowBar", String.valueOf(armorProtShowBar));
+        p.setProperty("ext.stopwatchShowTenths", String.valueOf(stopwatchShowTenths));
+        p.setProperty("ext.resourcePackShowCount", String.valueOf(resourcePackShowCount));
+        p.setProperty("ext.resourcePackShowDef", String.valueOf(resourcePackShowDef));
+        p.setProperty("ext.pickupLoggerLimit", String.valueOf(pickupLoggerLimit));
+        p.setProperty("ext.combatLogLimit", String.valueOf(combatLogLimit));
+        p.setProperty("ext.killCounterShowKd", String.valueOf(killCounterShowKd));
+        p.setProperty("ext.pvpSuppliesCompact", String.valueOf(pvpSuppliesCompact));
+        p.setProperty("ext.offhandShowTotal", String.valueOf(offhandShowTotal));
+        p.setProperty("ext.alertArmorPctPreset", String.valueOf(alertArmorPctPreset));
+        p.setProperty("ext.alertPotionSecPreset", String.valueOf(alertPotionSecPreset));
+        p.setProperty("ext.alertLowHpPreset", String.valueOf(alertLowHpPreset));
+        p.setProperty("ext.alertFallDistPreset", String.valueOf(alertFallDistPreset));
+        p.setProperty("ext.alertFireworkMinPreset", String.valueOf(alertFireworkMinPreset));
+        p.setProperty("ext.alertHungerMinPreset", String.valueOf(alertHungerMinPreset));
+        p.setProperty("ext.alertLagPingPreset", String.valueOf(alertLagPingPreset));
+        p.setProperty("ext.alertPulseAnim", String.valueOf(alertPulseAnim));
+        p.setProperty("ext.alertSoundCue", String.valueOf(alertSoundCue));
+
+        p.setProperty("ext.noHurtCamStrengthPreset", String.valueOf(noHurtCamStrengthPreset));
+        p.setProperty("ext.tntTimerBar", String.valueOf(tntTimerBar));
+        p.setProperty("ext.itemPhysicsSpin", String.valueOf(itemPhysicsSpin));
+        p.setProperty("ext.hitmarkerSizePreset", String.valueOf(hitmarkerSizePreset));
+        p.setProperty("ext.hitmarkerColorIndex", String.valueOf(hitmarkerColorIndex));
+        p.setProperty("ext.blockFillAlphaPreset", String.valueOf(blockFillAlphaPreset));
+        p.setProperty("ext.ambientPartsType", String.valueOf(ambientPartsType));
+        p.setProperty("ext.ambientPartsDensity", String.valueOf(ambientPartsDensity));
+        p.setProperty("ext.santaHatColorPreset", String.valueOf(santaHatColorPreset));
+        p.setProperty("ext.lowShieldOffsetPreset", String.valueOf(lowShieldOffsetPreset));
+        p.setProperty("ext.damagePopupsScalePreset", String.valueOf(damagePopupsScalePreset));
+        p.setProperty("ext.throwablesColorIndex", String.valueOf(throwablesColorIndex));
+        p.setProperty("ext.throwablesLanding", String.valueOf(throwablesLanding));
+        p.setProperty("ext.nametagsShowPing", String.valueOf(nametagsShowPing));
+        p.setProperty("ext.nametagsShowHp", String.valueOf(nametagsShowHp));
+        p.setProperty("ext.particleLimiterExplosions", String.valueOf(particleLimiterExplosions));
+        p.setProperty("ext.lyricsOrbitSpeedPreset", String.valueOf(lyricsOrbitSpeedPreset));
+        p.setProperty("ext.totemPopColorIndex", String.valueOf(totemPopColorIndex));
+        p.setProperty("ext.blockPlaceColorIndex", String.valueOf(blockPlaceColorIndex));
+        p.setProperty("ext.entityCullingDistPreset", String.valueOf(entityCullingDistPreset));
+        p.setProperty("ext.itemSwayStrengthPreset", String.valueOf(itemSwayStrengthPreset));
+        p.setProperty("ext.itemSwaySmoothPreset", String.valueOf(itemSwaySmoothPreset));
+        p.setProperty("ext.cameraRollStrengthPreset", String.valueOf(cameraRollStrengthPreset));
+        p.setProperty("ext.cameraRollOnTurn", String.valueOf(cameraRollOnTurn));
+        p.setProperty("ext.glowingLootColorIndex", String.valueOf(glowingLootColorIndex));
+        p.setProperty("ext.glowingLootRareOnly", String.valueOf(glowingLootRareOnly));
+        p.setProperty("ext.glowingLootDistPreset", String.valueOf(glowingLootDistPreset));
+        p.setProperty("ext.fallingLeavesDensity", String.valueOf(fallingLeavesDensity));
+        p.setProperty("ext.fallingLeavesDust", String.valueOf(fallingLeavesDust));
+        p.setProperty("ext.fallingLeavesStyle", String.valueOf(fallingLeavesStyle));
+        p.setProperty("ext.subtleFireSparks", String.valueOf(subtleFireSparks));
+        p.setProperty("ext.subtleLanternGlow", String.valueOf(subtleLanternGlow));
+        p.setProperty("ext.chunkBordersColorIndex", String.valueOf(chunkBordersColorIndex));
+        p.setProperty("ext.chunkBordersSubchunks", String.valueOf(chunkBordersSubchunks));
+        p.setProperty("ext.chunkBordersHeightPreset", String.valueOf(chunkBordersHeightPreset));
+        p.setProperty("ext.lightOverlayMode", String.valueOf(lightOverlayMode));
+        p.setProperty("ext.lightOverlayRadiusPreset", String.valueOf(lightOverlayRadiusPreset));
+        p.setProperty("ext.lightOverlayColorIndex", String.valueOf(lightOverlayColorIndex));
+        p.setProperty("ext.graffitiColorIndex", String.valueOf(graffitiColorIndex));
+        p.setProperty("ext.graffitiScalePreset", String.valueOf(graffitiScalePreset));
+        p.setProperty("ext.buildingShapeType", String.valueOf(buildingShapeType));
+        p.setProperty("ext.buildingShapeColorIndex", String.valueOf(buildingShapeColorIndex));
+        p.setProperty("ext.tierTagPreset", String.valueOf(tierTagPreset));
+        p.setProperty("ext.tierTagColorIndex", String.valueOf(tierTagColorIndex));
+        p.setProperty("ext.tierTagSelfOnly", String.valueOf(tierTagSelfOnly));
+        p.setProperty("ext.capeStylePreset", String.valueOf(capeStylePreset));
+        p.setProperty("ext.capeShowStripe", String.valueOf(capeShowStripe));
+
+        p.setProperty("ext.autoSprintInWater", String.valueOf(autoSprintInWater));
+        p.setProperty("ext.freelookInvertY", String.valueOf(freelookInvertY));
+        p.setProperty("ext.cameraNoClipDistPreset", String.valueOf(cameraNoClipDistPreset));
+        p.setProperty("ext.streamerAliasPreset", String.valueOf(streamerAliasPreset));
+        p.setProperty("ext.streamerHideServer", String.valueOf(streamerHideServer));
+        p.setProperty("ext.totemTrackerToast", String.valueOf(totemTrackerToast));
+        p.setProperty("ext.autoReconnectDelayPreset", String.valueOf(autoReconnectDelayPreset));
+        p.setProperty("ext.autoRespawnDelayPreset", String.valueOf(autoRespawnDelayPreset));
+        p.setProperty("ext.cooldownAlertSound", String.valueOf(cooldownAlertSound));
+        p.setProperty("ext.chatCoordsFormatPreset", String.valueOf(chatCoordsFormatPreset));
+        p.setProperty("ext.shulkerCompact", String.valueOf(shulkerCompact));
+        p.setProperty("ext.exactDurabilityColor", String.valueOf(exactDurabilityColor));
+        p.setProperty("ext.chatMentionSoundPreset", String.valueOf(chatMentionSoundPreset));
+        p.setProperty("ext.chatAntiSpamWindowPreset", String.valueOf(chatAntiSpamWindowPreset));
+        p.setProperty("ext.tabPingColorCoded", String.valueOf(tabPingColorCoded));
+        p.setProperty("ext.deathCoordsCopyClip", String.valueOf(deathCoordsCopyClip));
+        p.setProperty("ext.uiSoundsVolumePreset", String.valueOf(uiSoundsVolumePreset));
+        p.setProperty("ext.autoGgDelayPreset", String.valueOf(autoGgDelayPreset));
+        p.setProperty("ext.autoGgPhrasePreset", String.valueOf(autoGgPhrasePreset));
+        p.setProperty("ext.toastsDurationPreset", String.valueOf(toastsDurationPreset));
+        p.setProperty("ext.toastsPlaySound", String.valueOf(toastsPlaySound));
+        p.setProperty("ext.lowHpHeartbeatThresh", String.valueOf(lowHpHeartbeatThresh));
+        p.setProperty("ext.lowHpHeartbeatVol", String.valueOf(lowHpHeartbeatVol));
+        p.setProperty("ext.lowHpHungerCue", String.valueOf(lowHpHungerCue));
+        p.setProperty("ext.chatHeadsStylePreset", String.valueOf(chatHeadsStylePreset));
+        p.setProperty("ext.chatHeadsColorMode", String.valueOf(chatHeadsColorMode));
+        p.setProperty("ext.gammaNightLevelPreset", String.valueOf(gammaNightLevelPreset));
+        p.setProperty("ext.gammaNightCavesOnly", String.valueOf(gammaNightCavesOnly));
+        p.setProperty("ext.chatTimestampFormat", String.valueOf(chatTimestampFormat));
+        p.setProperty("ext.chatTimestampColorIndex", String.valueOf(chatTimestampColorIndex));
+        p.setProperty("ext.dropConfirmRareOnly", String.valueOf(dropConfirmRareOnly));
+        p.setProperty("ext.dropConfirmWindowPreset", String.valueOf(dropConfirmWindowPreset));
+        p.setProperty("ext.signCopyIncludeCoords", String.valueOf(signCopyIncludeCoords));
+        p.setProperty("ext.lowDurabilityPctPreset", String.valueOf(lowDurabilityPctPreset));
+        p.setProperty("ext.lowDurabilityArmorOnly", String.valueOf(lowDurabilityArmorOnly));
+        p.setProperty("ext.fpsBoostModePreset", String.valueOf(fpsBoostModePreset));
+        p.setProperty("ext.fpsBoostHideFrames", String.valueOf(fpsBoostHideFrames));
+        p.setProperty("ext.screenBorderPulseMode", String.valueOf(screenBorderPulseMode));
+        p.setProperty("ext.screenBorderColorIndex", String.valueOf(screenBorderColorIndex));
+        p.setProperty("ext.autoTipsIntervalPreset", String.valueOf(autoTipsIntervalPreset));
+        p.setProperty("ext.autoTipsSound", String.valueOf(autoTipsSound));
+        p.setProperty("ext.statusVibePreset", String.valueOf(statusVibePreset));
+        p.setProperty("ext.statusVibeInIsland", String.valueOf(statusVibeInIsland));
+        p.setProperty("ext.hotbarAnimSpeedPreset", String.valueOf(hotbarAnimSpeedPreset));
+        p.setProperty("ext.hotbarAnimGlow", String.valueOf(hotbarAnimGlow));
     }
 
     private static void readModule(Properties p, ModuleId id, ModuleSettings s) {

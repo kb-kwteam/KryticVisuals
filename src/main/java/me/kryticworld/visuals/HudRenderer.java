@@ -72,12 +72,18 @@ public class HudRenderer {
         }
     }
 
+    private static final java.util.Map<String, Float> keyPressAnims = new java.util.HashMap<>();
+    private static long lastKeyAnimNanos = System.nanoTime();
+
     public static void render(DrawContext context, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
 
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.HIT_BLUR)) {
             renderHitBlur(context, client);
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.SCREEN_BORDER_PULSE)) {
+            renderScreenBorderPulse(context, client);
         }
 
         if (VisualConfig.hideOnF1 && client.options.hudHidden) return;
@@ -220,12 +226,17 @@ public class HudRenderer {
                 baseH = m.pillH;
             }
             case COORDS -> {
-                baseW = hudWidth(formatCoordsText(client)) + 16;
+                baseW = 10 + hudWidth(formatCoordsText(client)) + 14;
                 baseH = 18;
             }
             case ARMOR -> {
-                baseW = 60;
-                baseH = 84;
+                if (VisualConfig.armorHorizontal) {
+                    baseW = 148;
+                    baseH = 26;
+                } else {
+                    baseW = 64;
+                    baseH = 92;
+                }
             }
             case KEYSTROKES -> {
                 baseW = 64;
@@ -234,16 +245,16 @@ public class HudRenderer {
             case POTIONS -> {
                 Collection<StatusEffectInstance> effects = client.player.getStatusEffects();
                 int count = effects.isEmpty() ? 1 : effects.size();
-                int rowH = VisualConfig.potionsShowBars ? 14 : 12;
-                baseW = 112;
-                baseH = 16 + count * rowH;
+                int rowH = VisualConfig.potionsShowBars ? 15 : 12;
+                baseW = 122;
+                baseH = 20 + count * rowH;
             }
             case TARGET_HUD -> {
-                baseW = 136;
-                baseH = 38;
+                baseW = 156;
+                baseH = 46;
             }
             case CPS_COUNTER -> {
-                baseW = hudWidth(formatCpsText()) + 16;
+                baseW = 10 + hudWidth(formatCpsText()) + 14;
                 baseH = 18;
             }
             case SERVER_INFO -> {
@@ -252,20 +263,20 @@ public class HudRenderer {
             }
             case COOLDOWNS -> {
                 int rows = Math.max(1, getActiveCooldowns(client).size());
-                baseW = 86;
-                baseH = 18 + rows * 16;
+                baseW = 94;
+                baseH = 20 + rows * 17;
             }
             case TPS_PING -> {
-                baseW = hudWidth(formatTpsPingText(client)) + 16;
+                baseW = 10 + hudWidth(formatTpsPingText(client)) + 14;
                 baseH = 18;
             }
             case COMBO_HUD -> {
-                baseW = Math.max(hudWidth("Combo: 99"), hudWidth("Combo: " + VisualState.getComboCount())) + 16;
+                baseW = 10 + Math.max(hudWidth(getComboPrefix() + "99"), hudWidth(getComboPrefix() + VisualState.getComboCount())) + 14;
                 baseH = 18;
             }
             case INVENTORY -> {
-                baseW = 9 * 18 + 8;
-                baseH = 3 * 18 + 8;
+                baseW = 9 * 18 + 10;
+                baseH = (VisualConfig.inventoryShowTitle ? 16 : 0) + 3 * 18 + 10;
             }
             case SCOREBOARD -> {
                 baseW = 132;
@@ -280,47 +291,47 @@ public class HudRenderer {
                 baseH = 20;
             }
             case CLOCK -> {
-                baseW = hudWidth("00:00 | 12:00") + 16;
+                baseW = 10 + hudWidth(formatClockText(client)) + 14;
                 baseH = 18;
             }
             case BIOME -> {
-                baseW = hudWidth(formatBiomeText(client)) + 16;
+                baseW = 10 + hudWidth(formatBiomeText(client)) + 14;
                 baseH = 18;
             }
             case FPS_GRAPH -> {
                 baseW = 104;
-                baseH = 36;
+                baseH = 38;
             }
             case SPEEDOMETER -> {
-                baseW = hudWidth("00.0 BPS") + 16;
+                baseW = 10 + Math.max(hudWidth("00.00 км/ч"), hudWidth(formatSpeedText())) + 14;
                 baseH = 18;
             }
             case SESSION_STATS -> {
-                baseW = 108;
-                baseH = 44;
+                baseW = 114;
+                baseH = 48;
             }
             case HELD_ITEM -> {
-                baseW = 96;
-                baseH = 22;
+                baseW = 102;
+                baseH = 24;
             }
             case PING_GRAPH -> {
                 baseW = 104;
-                baseH = 36;
+                baseH = 38;
             }
             case MEDIA_HUD -> {
-                baseW = 148;
-                baseH = 30;
+                baseW = 152;
+                baseH = 32;
             }
             case ARMOR_ALERT -> {
                 baseW = 112;
                 baseH = 18;
             }
             case HIT_DISTANCE -> {
-                baseW = hudWidth("Reach: 3.00 m") + 16;
+                baseW = 10 + Math.max(hudWidth("Reach: 3.00 m"), hudWidth(formatHitDistanceText())) + 14;
                 baseH = 18;
             }
             case CHUNK_HUD -> {
-                baseW = hudWidth(formatChunkText(client)) + 16;
+                baseW = 10 + hudWidth(formatChunkText(client)) + 14;
                 baseH = 18;
             }
             case POTION_ALERT -> {
@@ -328,21 +339,21 @@ public class HudRenderer {
                 baseH = 18;
             }
             case PICKUP_LOGGER -> {
-                int count = Math.max(1, VisualState.getPickupLog().size());
-                baseW = 128;
-                baseH = 18 + count * 16;
+                int count = Math.max(1, Math.min(VisualConfig.pickupLoggerLimit, VisualState.getPickupLog().size()));
+                baseW = 132;
+                baseH = 20 + count * 16;
             }
             case TOTEM_ALERT, ELYTRA_ALERT, LAG_ALERT -> {
                 baseW = 126;
                 baseH = 18;
             }
             case COMBAT_LOG_HUD -> {
-                int count = Math.max(1, VisualState.getCombatLogEntries().size());
-                baseW = 132;
-                baseH = 18 + count * 12;
+                int count = Math.max(1, Math.min(VisualConfig.combatLogLimit, VisualState.getCombatLogEntries().size()));
+                baseW = 136;
+                baseH = 20 + count * 12;
             }
             case KILL_COUNTER -> {
-                baseW = hudWidth("Kills: 10 (10.0)") + 16;
+                baseW = 10 + hudWidth(formatKillCounterText()) + 14;
                 baseH = 18;
             }
             case LOW_HP_ALERT, FALL_ALERT, FIREWORK_ALERT, HUNGER_ALERT -> {
@@ -350,31 +361,31 @@ public class HudRenderer {
                 baseH = 18;
             }
             case PVP_SUPPLIES -> {
-                baseW = 148;
-                baseH = 22;
+                baseW = VisualConfig.pvpSuppliesCompact ? 116 : 152;
+                baseH = 24;
             }
             case OFFHAND_HUD -> {
-                baseW = 36;
-                baseH = 22;
+                baseW = 40;
+                baseH = 24;
             }
             case MOUSESTROKES -> {
-                baseW = 52;
-                baseH = 52;
+                baseW = 54;
+                baseH = 54;
             }
             case SATURATION_HUD -> {
-                baseW = hudWidth(formatSaturationText(client)) + 16;
-                baseH = 18;
+                baseW = 10 + hudWidth(formatSaturationText(client)) + 14;
+                baseH = VisualConfig.saturationShowBar ? 23 : 18;
             }
             case ARMOR_PROTECTION -> {
-                baseW = hudWidth(formatArmorProtectionText(client)) + 16;
-                baseH = 18;
+                baseW = 10 + hudWidth(formatArmorProtectionText(client)) + 14;
+                baseH = VisualConfig.armorProtShowBar ? 23 : 18;
             }
             case STOPWATCH_HUD -> {
-                baseW = 15 + hudWidth("Секундомер: " + VisualState.getStopwatchFormatted()) + 10;
+                baseW = 15 + hudWidth("Таймер: " + formatStopwatchString()) + 10;
                 baseH = 18;
             }
             case RESOURCE_PACK_HUD -> {
-                baseW = hudWidth(getActivePackName(client)) + 16;
+                baseW = 10 + hudWidth(getActivePackName(client)) + 14;
                 baseH = 18;
             }
             default -> {
@@ -389,71 +400,84 @@ public class HudRenderer {
         return new Bounds(px, py, scaledW, scaledH);
     }
 
-    // ─── Dynamic Island ─────────────────────────────────────────────────
+    // ─── Dynamic Island (Pulse Visuals Watermark) ────────────────────────
 
     private record IslandMetrics(
             int pillH, int iconSize, int headSize, int gap, int padX, boolean showDividers,
-            String nick, String pingNum, String fpsNum, int totalW
+            String brandOrVibe, String nick, String pingNum, String fpsNum, int totalW
     ) {}
 
     private static IslandMetrics getIslandMetrics(MinecraftClient client) {
-        boolean compact = VisualConfig.islandCompact;
+        boolean compact = VisualConfig.islandCompact || VisualConfig.islandStyle == 2;
         int pillH = compact ? 18 : 22;
-        int iconSize = compact ? 12 : 14;
+        int iconSize = compact ? 11 : 13;
         int headSize = compact ? 10 : 11;
         int gap = compact ? 5 : 7;
-        int padX = compact ? 8 : 11;
+        int padX = compact ? 8 : 10;
         boolean dividers = !compact;
 
+        String brand = (VisualConfig.isEnabled(VisualConfig.ModuleId.STATUS_VIBE) && VisualConfig.statusVibeInIsland)
+                ? VisualConfig.getStatusVibeText() : "KryticVisuals";
         String nick = VisualState.maskName(client.player.getName().getString(), client);
         String pingNum = String.valueOf(getPing(client));
         String fpsNum = String.valueOf(client.getCurrentFps());
 
-        int w = padX + iconSize;
+        int w = padX + (VisualConfig.islandStyle != 2 ? iconSize + 5 : 0) + hudWidth(brand);
         if (VisualConfig.islandShowNick) {
-            w += (dividers ? gap + 1 + gap : gap) + headSize + 5 + hudWidth(nick);
+            w += (dividers ? gap + 1 + gap : gap) + headSize + 4 + hudWidth(nick);
         }
         if (VisualConfig.islandShowPing) {
-            w += (dividers ? gap + 1 + gap : gap) + hudWidth(pingNum + " ms");
+            w += (dividers ? gap + 1 + gap : gap) + 6 + hudWidth(pingNum + " ms");
         }
         if (VisualConfig.islandShowFps) {
             w += (dividers ? gap + 1 + gap : gap) + hudWidth(fpsNum + " FPS");
         }
         w += padX;
 
-        return new IslandMetrics(pillH, iconSize, headSize, gap, padX, dividers, nick, pingNum, fpsNum, w);
+        return new IslandMetrics(pillH, iconSize, headSize, gap, padX, dividers, brand, nick, pingNum, fpsNum, w);
     }
 
     private static void renderDynamicIsland(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.ISLAND, client);
         float scale = VisualConfig.island.getScale();
         IslandMetrics m = getIslandMetrics(client);
+        int accent = VisualConfig.getAccentColor();
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
+        if (VisualConfig.islandStyle == 0) {
+            drawRoundedOutline(context, -1, -1, m.totalW + 2, m.pillH + 2, m.pillH / 2 + 1, (0x1D << 24) | (accent & 0x00FFFFFF));
+        }
         drawHudCard(context, 0, 0, m.totalW, m.pillH, m.pillH / 2);
 
         float cx = m.padX;
-
-        context.drawTexture(
-                RenderPipelines.GUI_TEXTURED, KV_ICON,
-                Math.round(cx), (m.pillH - m.iconSize) / 2, 0f, 0f,
-                m.iconSize, m.iconSize, m.iconSize, m.iconSize
-        );
-        cx += m.iconSize;
+        if (VisualConfig.islandStyle != 2) {
+            context.drawTexture(
+                    RenderPipelines.GUI_TEXTURED, KV_ICON,
+                    Math.round(cx), (m.pillH - m.iconSize) / 2, 0f, 0f,
+                    m.iconSize, m.iconSize, m.iconSize, m.iconSize
+            );
+            cx += m.iconSize + 5;
+        }
+        drawHudTextCentered(context, m.brandOrVibe, cx, 0, m.pillH, accent);
+        cx += hudWidthF(m.brandOrVibe);
 
         if (VisualConfig.islandShowNick) {
             cx = advanceSegment(context, cx, m.gap, m.pillH, m.showDividers);
             PlayerSkinDrawer.draw(context, client.player.getSkin(), Math.round(cx), (m.pillH - m.headSize) / 2, m.headSize);
-            cx += m.headSize + 5;
+            cx += m.headSize + 4;
             drawHudTextCentered(context, m.nick, cx, 0, m.pillH, TEXT_WHITE);
             cx += hudWidthF(m.nick);
         }
 
         if (VisualConfig.islandShowPing) {
             cx = advanceSegment(context, cx, m.gap, m.pillH, m.showDividers);
+            int pVal = getPing(client);
+            int dotCol = pVal < 80 ? TEXT_GREEN : (pVal < 150 ? 0xFFF59E0B : 0xFFEF4444);
+            drawRoundedRect(context, Math.round(cx), (m.pillH - 4) / 2, 4, 4, 2, dotCol);
+            cx += 6;
             drawHudTextCentered(context, m.pingNum, cx, 0, m.pillH, TEXT_WHITE);
             cx += hudWidthF(m.pingNum);
             drawHudTextCentered(context, " ms", cx, 0, m.pillH, TEXT_MUTED);
@@ -488,10 +512,18 @@ public class HudRenderer {
         int y = (int) Math.floor(client.player.getY());
         int z = (int) Math.floor(client.player.getZ());
         String base = VisualConfig.coordsCompact
-                ? String.format("%d, %d, %d", x, y, z)
-                : String.format("XYZ: %d, %d, %d", x, y, z);
+                ? (VisualConfig.coordsShowY ? String.format("%d, %d, %d", x, y, z) : String.format("%d, %d", x, z))
+                : (VisualConfig.coordsShowY ? String.format("XYZ: %d, %d, %d", x, y, z) : String.format("XZ: %d, %d", x, z));
         if (VisualConfig.coordsShowDirection) {
-            return base + " [" + getFacingShort(client.player.getHorizontalFacing()) + "]";
+            base += " [" + getFacingShort(client.player.getHorizontalFacing()) + "]";
+        }
+        if (VisualConfig.coordsShowNether && client.world != null) {
+            String dim = client.world.getRegistryKey().getValue().getPath();
+            if ("the_nether".equals(dim)) {
+                base += String.format(" (O: %d, %d)", x * 8, z * 8);
+            } else if ("overworld".equals(dim)) {
+                base += String.format(" (N: %d, %d)", x / 8, z / 8);
+            }
         }
         return base;
     }
@@ -500,7 +532,7 @@ public class HudRenderer {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.COORDS, client);
         float scale = VisualConfig.coords.getScale();
         String text = formatCoordsText(client);
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
         int baseH = 18;
 
         context.getMatrices().pushMatrix();
@@ -508,12 +540,13 @@ public class HudRenderer {
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudTextCentered(context, text, 8, 0, baseH, TEXT_MUTED);
+        drawPulsePillAccent(context, baseH, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, baseH, TEXT_WHITE);
 
         context.getMatrices().popMatrix();
     }
 
-    // ─── Armor & Totems ─────────────────────────────────────────────────
+    // ─── Armor & Totems (Pulse Horizontal Dock & Vertical Card) ──────────
 
     private static void renderArmorAndTotems(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.ARMOR, client);
@@ -525,36 +558,83 @@ public class HudRenderer {
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
-        drawHudCard(context, 0, 0, 60, 84, 8);
-
-        int rowY = 4;
-        for (EquipmentSlot slot : slots) {
-            ItemStack stack = client.player.getEquippedStack(slot);
-            if (!stack.isEmpty()) {
-                context.drawItem(stack, 4, rowY);
-                if (stack.isDamageable()) {
-                    int max = stack.getMaxDamage();
-                    int rem = Math.max(0, max - stack.getDamage());
-                    int pct = Math.max(0, Math.round((rem * 100f) / max));
-                    int col = pct > 50 ? TEXT_GREEN : (pct > 25 ? 0xFFF59E0B : 0xFFEF4444);
-                    String label = VisualConfig.armorShowExact ? String.valueOf(rem) : (pct + "%");
-                    drawHudTextCentered(context, label, 23, rowY, 15, col);
+        if (VisualConfig.armorHorizontal) {
+            int baseW = 148, baseH = 26;
+            drawHudCard(context, 0, 0, baseW, baseH, 8);
+            int ix = 6;
+            for (EquipmentSlot slot : slots) {
+                ItemStack stack = client.player.getEquippedStack(slot);
+                if (!stack.isEmpty()) {
+                    context.getMatrices().pushMatrix();
+                    context.getMatrices().translate(ix + 1, 2);
+                    context.getMatrices().scale(0.88f, 0.88f);
+                    context.drawItem(stack, 0, 0);
+                    context.getMatrices().popMatrix();
+                    if (stack.isDamageable() && VisualConfig.armorShowDurabilityBar) {
+                        int max = Math.max(1, stack.getMaxDamage());
+                        int rem = Math.max(0, max - stack.getDamage());
+                        float frac = Math.min(1f, rem / (float) max);
+                        int col = frac > 0.5f ? TEXT_GREEN : (frac > 0.25f ? 0xFFF59E0B : 0xFFEF4444);
+                        drawRoundedRect(context, ix + 1, 20, 16, 2, 1, 0x26FFFFFF);
+                        drawRoundedRect(context, ix + 1, 20, Math.max(2, Math.round(16 * frac)), 2, 1, col);
+                    }
+                } else {
+                    SmoothFontRenderer.drawCenteredY(context, "—", ix + 5, 2, 18, 0x55FFFFFF, SmoothFontRenderer.SIZE_SMALL);
                 }
-            } else {
-                drawHudTextCentered(context, "-", 10, rowY, 15, TEXT_MUTED);
+                ix += 24;
             }
-            rowY += 15;
+            context.fill(ix + 2, 5, ix + 3, baseH - 5, DIVIDER_COLOR);
+            context.getMatrices().pushMatrix();
+            context.getMatrices().translate(ix + 7, 3);
+            context.getMatrices().scale(0.88f, 0.88f);
+            context.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), 0, 0);
+            context.getMatrices().popMatrix();
+            SmoothFontRenderer.drawCenteredY(context, "x" + totems, ix + 24, 0, baseH, totems > 0 ? TEXT_WHITE : TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        } else {
+            drawHudCard(context, 0, 0, 64, 92, 8);
+            drawPulseHeader(context, 64, "Броня", null, VisualConfig.getAccentColor());
+            int rowY = 17;
+            for (EquipmentSlot slot : slots) {
+                ItemStack stack = client.player.getEquippedStack(slot);
+                if (!stack.isEmpty()) {
+                    context.getMatrices().pushMatrix();
+                    context.getMatrices().translate(5, rowY);
+                    context.getMatrices().scale(0.8f, 0.8f);
+                    context.drawItem(stack, 0, 0);
+                    context.getMatrices().popMatrix();
+                    if (stack.isDamageable()) {
+                        int max = stack.getMaxDamage();
+                        int rem = Math.max(0, max - stack.getDamage());
+                        int pct = Math.max(0, Math.round((rem * 100f) / max));
+                        int col = pct > 50 ? TEXT_GREEN : (pct > 25 ? 0xFFF59E0B : 0xFFEF4444);
+                        String label = VisualConfig.armorShowExact ? String.valueOf(rem) : (pct + "%");
+                        SmoothFontRenderer.drawCenteredY(context, label, 22, rowY, 13, col, SmoothFontRenderer.SIZE_SMALL);
+                    }
+                } else {
+                    drawHudTextCentered(context, "-", 11, rowY, 13, TEXT_MUTED);
+                }
+                rowY += 14;
+            }
+            context.getMatrices().pushMatrix();
+            context.getMatrices().translate(5, rowY + 1);
+            context.getMatrices().scale(0.8f, 0.8f);
+            context.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), 0, 0);
+            context.getMatrices().popMatrix();
+            drawHudTextCentered(context, "x" + totems, 22, rowY + 1, 14, totems > 0 ? TEXT_WHITE : TEXT_MUTED);
         }
-
-        context.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), 4, rowY + 2);
-        drawHudTextCentered(context, "x" + totems, 23, rowY + 2, 15, totems > 0 ? TEXT_WHITE : TEXT_MUTED);
 
         context.getMatrices().popMatrix();
     }
 
-    // ─── Keystrokes ─────────────────────────────────────────────────────
+    // ─── Keystrokes (Pulse Glass + Smooth Fade) ─────────────────────────
+
+    private static float frameDtKey = 0.016f;
 
     private static void renderKeystrokes(DrawContext context, MinecraftClient client) {
+        long nowNanos = System.nanoTime();
+        frameDtKey = Math.min(0.1f, Math.max(0.001f, (nowNanos - lastKeyAnimNanos) / 1_000_000_000.0f));
+        lastKeyAnimNanos = nowNanos;
+
         Bounds b = getModuleBounds(VisualConfig.ModuleId.KEYSTROKES, client);
         float scale = VisualConfig.keystrokes.getScale();
 
@@ -564,35 +644,51 @@ public class HudRenderer {
 
         int kSize = 20;
         int gap = 2;
-        drawKeyBox(context, kSize + gap, 0, kSize, kSize, "W", client.options.forwardKey.isPressed());
-        drawKeyBox(context, 0, kSize + gap, kSize, kSize, "A", client.options.leftKey.isPressed());
-        drawKeyBox(context, kSize + gap, kSize + gap, kSize, kSize, "S", client.options.backKey.isPressed());
-        drawKeyBox(context, (kSize + gap) * 2, kSize + gap, kSize, kSize, "D", client.options.rightKey.isPressed());
+        drawKeyBox(context, "W", kSize + gap, 0, kSize, kSize, "W", client.options.forwardKey.isPressed());
+        drawKeyBox(context, "A", 0, kSize + gap, kSize, kSize, "A", client.options.leftKey.isPressed());
+        drawKeyBox(context, "S", kSize + gap, kSize + gap, kSize, kSize, "S", client.options.backKey.isPressed());
+        drawKeyBox(context, "D", (kSize + gap) * 2, kSize + gap, kSize, kSize, "D", client.options.rightKey.isPressed());
 
         int nextY = (kSize + gap) * 2;
         if (VisualConfig.keystrokesShowClicks) {
             int mbW = 31;
             String lLabel = VisualConfig.keystrokesShowCps ? VisualState.getLeftCps() + " L" : "LMB";
             String rLabel = VisualConfig.keystrokesShowCps ? VisualState.getRightCps() + " R" : "RMB";
-            drawKeyBox(context, 0, nextY, mbW, 18, lLabel, client.options.attackKey.isPressed());
-            drawKeyBox(context, mbW + gap, nextY, mbW, 18, rLabel, client.options.useKey.isPressed());
+            drawKeyBox(context, "LMB", 0, nextY, mbW, 18, lLabel, client.options.attackKey.isPressed());
+            drawKeyBox(context, "RMB", mbW + gap, nextY, mbW, 18, rLabel, client.options.useKey.isPressed());
             nextY += 20;
         }
         if (VisualConfig.keystrokesShowSpace) {
-            drawKeyBox(context, 0, nextY, 64, 16, "SPACE", client.options.jumpKey.isPressed());
+            drawKeyBox(context, "SPC", 0, nextY, 64, 16, "SPACE", client.options.jumpKey.isPressed());
         }
 
         context.getMatrices().popMatrix();
     }
 
-    private static void drawKeyBox(DrawContext context, int x, int y, int w, int h, String label, boolean pressed) {
-        int bg = pressed ? VisualConfig.getAccentColor() : VisualConfig.getIslandBgColor();
-        drawRoundedRect(context, x, y, w, h, VisualConfig.applyCornerRadius(4), bg);
+    private static void drawKeyBox(DrawContext context, String id, int x, int y, int w, int h, String label, boolean pressed) {
+        float target = pressed ? 1.0f : 0.0f;
+        float cur = keyPressAnims.getOrDefault(id, target);
+        if (VisualConfig.keystrokesSmoothFade) {
+            cur += (target - cur) * Math.min(1.0f, frameDtKey * 18.0f);
+        } else {
+            cur = target;
+        }
+        keyPressAnims.put(id, cur);
+
+        int r = VisualConfig.applyCornerRadius(5);
+        int baseBg = VisualConfig.getIslandBgColor();
+        int accent = VisualConfig.getAccentColor();
+        int pressBg = (0xCC << 24) | (accent & 0x00FFFFFF);
+        int bg = SmoothUiRenderer.lerpArgb(baseBg, pressBg, cur);
+        drawRoundedRect(context, x, y, w, h, r, bg);
+        int borderCol = SmoothUiRenderer.lerpArgb(0x28FFFFFF, 0xFF000000 | (accent & 0x00FFFFFF), cur);
+        SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, borderCol);
+
         float tw = hudWidthF(label);
         drawHudTextCentered(context, label, x + (w - tw) * 0.5f, y, h, TEXT_WHITE);
     }
 
-    // ─── Potions ────────────────────────────────────────────────────────
+    // ─── Potions (Pulse Glass Header + Timer Pill + Gradient Bar) ───────
 
     private static void renderPotions(DrawContext context, MinecraftClient client) {
         Collection<StatusEffectInstance> effects = client.player.getStatusEffects();
@@ -602,20 +698,20 @@ public class HudRenderer {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.POTIONS, client);
         float scale = VisualConfig.potions.getScale();
         int count = effects.isEmpty() ? 1 : effects.size();
-        int rowH = VisualConfig.potionsShowBars ? 14 : 12;
-        int baseW = 112;
-        int baseH = 16 + count * rowH;
+        int rowH = VisualConfig.potionsShowBars ? 15 : 12;
+        int baseW = 122;
+        int baseH = 20 + count * rowH;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
-        drawHudCard(context, 0, 0, baseW, baseH, 6);
-        drawHudText(context, "Эффекты", 6, 3, VisualConfig.getAccentColor());
+        drawHudCard(context, 0, 0, baseW, baseH, 7);
+        drawPulseHeader(context, baseW, "Эффекты", effects.isEmpty() ? null : String.valueOf(effects.size()), VisualConfig.getAccentColor());
 
-        int y = 15;
+        int y = 18;
         if (effects.isEmpty()) {
-            drawHudText(context, "Нет эффектов", 6, y, TEXT_MUTED);
+            drawHudText(context, "Нет эффектов", 7, y, TEXT_MUTED);
         } else {
             float tickRate = client.world != null ? client.world.getTickManager().getTickRate() : 20.0f;
             for (StatusEffectInstance eff : effects) {
@@ -623,22 +719,29 @@ public class HudRenderer {
                 int ticks = eff.getDuration();
                 VisualState.recordPotionMax(effKey, ticks);
                 int maxTicks = VisualState.getPotionMax(effKey, ticks);
+                int effRgb = eff.getEffectType().value().getColor() & 0x00FFFFFF;
+                int barColor = 0xFF000000 | effRgb;
 
                 String dur = StatusEffectUtil.getDurationText(eff, 1.0f, tickRate).getString();
-                float durW = hudWidthF(" " + dur);
+                float durW = hudWidthF(dur) + 8f;
+                int textX = VisualConfig.potionsShowIcons ? 13 : 6;
+                if (VisualConfig.potionsShowIcons) {
+                    drawRoundedRect(context, 6, y + 3, 4, 4, 2, barColor);
+                }
                 String name = SmoothFontRenderer.trimToWidth(
                         eff.getEffectType().value().getName().getString(),
-                        Math.max(30f, baseW - 12f - durW),
+                        Math.max(30f, baseW - textX - durW - 6f),
                         SmoothFontRenderer.SIZE_REGULAR
                 );
-                drawHudText(context, name + " " + dur, 6, y, TEXT_WHITE);
+                drawHudText(context, name, textX, y, TEXT_WHITE);
+                SmoothFontRenderer.drawString(context, dur, baseW - hudWidthF(dur) - 6f, y, TEXT_MUTED, SmoothFontRenderer.SIZE_REGULAR);
                 if (VisualConfig.potionsShowBars) {
                     float frac = eff.isInfinite() ? 1.0f
                             : (maxTicks > 0 ? Math.max(0f, Math.min(1f, (float) ticks / (float) maxTicks)) : 1.0f);
-                    drawRoundedRect(context, 6, y + 10, baseW - 12, 2, 1, 0x26FFFFFF);
+                    drawRoundedRect(context, 6, y + 10, baseW - 12, 2, 1, 0x24FFFFFF);
                     int barW = Math.max(2, Math.round((baseW - 12) * frac));
-                    int barColor = 0xFF000000 | (eff.getEffectType().value().getColor() & 0x00FFFFFF);
-                    drawRoundedRect(context, 6, y + 10, barW, 2, 1, barColor);
+                    int lightCol = SmoothUiRenderer.lerpArgb(barColor, 0xFFFFFFFF, 0.35f);
+                    SmoothUiRenderer.drawHorizontalGradient(context, 6, y + 10, barW, 2, barColor, lightCol);
                 }
                 y += rowH;
             }
@@ -647,7 +750,7 @@ public class HudRenderer {
         context.getMatrices().popMatrix();
     }
 
-    // ─── Target HUD ─────────────────────────────────────────────────────
+    // ─── Target HUD (Signature Pulse Visuals Style) ─────────────────────
 
     private static float targetTrailRatio = 1.0f;
     private static int targetTrailId = -1;
@@ -659,28 +762,61 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.TARGET_HUD, client);
         float scale = VisualConfig.targetHud.getScale();
-        int baseW = 142;
-        int baseH = 40;
+        int baseW = 156;
+        int baseH = 46;
+        int accent = VisualConfig.getAccentColor();
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
-        drawHudCard(context, 0, 0, baseW, baseH, 9);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
 
+        // Avatar with subtle hurt flash ring
         if (target instanceof AbstractClientPlayerEntity playerTarget) {
-            PlayerSkinDrawer.draw(context, playerTarget.getSkin(), 6, 8, 24);
+            PlayerSkinDrawer.draw(context, playerTarget.getSkin(), 7, 10, 26);
         } else {
-            drawRoundedRect(context, 6, 8, 24, 24, 5, 0xFF272730);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, KV_ICON, 10, 12, 0f, 0f, 16, 16, 16, 16);
+            drawRoundedRect(context, 7, 10, 26, 26, 5, 0xFF1F2330);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, KV_ICON, 12, 15, 0f, 0f, 16, 16, 16, 16);
+        }
+        if (target.hurtTime > 0) {
+            drawRoundedRect(context, 7, 10, 26, 26, 4, (Math.min(0x88, target.hurtTime * 16) << 24) | 0xEF4444);
+        }
+        SmoothUiRenderer.drawRoundedOutline(context, 6, 9, 28, 28, 4, target.hurtTime > 0 ? 0xCCEF4444 : ((0x66 << 24) | (accent & 0x00FFFFFF)));
+
+        float hp = Math.max(0f, target.getHealth());
+        float abs = Math.max(0f, target.getAbsorptionAmount());
+        float maxHp = Math.max(1f, target.getMaxHealth());
+        float totalHp = hp + abs;
+        float ratio = Math.min(1f, hp / maxHp);
+
+        String winTag = "";
+        int winCol = TEXT_MUTED;
+        if (VisualConfig.targetShowWinBadge && client.player != null && target != client.player) {
+            float myHp = client.player.getHealth() + client.player.getAbsorptionAmount();
+            if (myHp > totalHp + 0.5f) { winTag = "WIN"; winCol = TEXT_GREEN; }
+            else if (myHp + 0.5f < totalHp) { winTag = "LOSE"; winCol = 0xFFEF4444; }
+            else { winTag = "EVEN"; winCol = 0xFFF59E0B; }
         }
 
-        String name = SmoothFontRenderer.trimToWidth(VisualState.maskName(target.getName().getString(), client), 72, SmoothFontRenderer.SIZE_REGULAR);
-        drawHudText(context, name, 36, 5, TEXT_WHITE);
+        String hpStr = VisualConfig.targetShowHpNumbers ? String.format("%.1f", totalHp) : "";
+        float rightReserved = (hpStr.isEmpty() ? 0 : hudWidthF(hpStr) + 6) + (winTag.isEmpty() ? 0 : SmoothFontRenderer.getWidth(winTag, SmoothFontRenderer.SIZE_SMALL) + 6);
+        String name = SmoothFontRenderer.trimToWidth(VisualState.maskName(target.getName().getString(), client), Math.max(44f, baseW - 44f - rightReserved), SmoothFontRenderer.SIZE_REGULAR);
+        drawHudText(context, name, 39, 6, TEXT_WHITE);
 
-        float hp = Math.max(0f, target.getHealth() + target.getAbsorptionAmount());
-        float maxHp = Math.max(1f, target.getMaxHealth() + target.getAbsorptionAmount());
-        float ratio = Math.min(1f, hp / maxHp);
+        float rxCursor = baseW - 7f;
+        if (VisualConfig.targetShowHpNumbers) {
+            float hw = hudWidthF(hpStr);
+            rxCursor -= hw;
+            drawHudText(context, hpStr, rxCursor, 6, ratio > 0.5f ? TEXT_GREEN : (ratio > 0.25f ? 0xFFF59E0B : 0xFFEF4444));
+            rxCursor -= 5f;
+        }
+        if (!winTag.isEmpty()) {
+            float ww = SmoothFontRenderer.getWidth(winTag, SmoothFontRenderer.SIZE_SMALL);
+            rxCursor -= (ww + 6f);
+            drawRoundedRect(context, Math.round(rxCursor), 6, Math.round(ww + 6f), 10, 3, (0x24 << 24) | (winCol & 0x00FFFFFF));
+            SmoothFontRenderer.drawCenteredY(context, winTag, rxCursor + 3f, 6, 10, winCol, SmoothFontRenderer.SIZE_SMALL);
+        }
 
         long now = System.currentTimeMillis();
         float dt = Math.min(0.1f, Math.max(0.001f, (now - lastTargetAnimMs) / 1000.0f));
@@ -694,44 +830,47 @@ public class HudRenderer {
             targetTrailRatio = ratio;
         }
 
-        if (VisualConfig.targetShowHpNumbers) {
-            String hpStr = String.format("%.1f", hp);
-            float hw = hudWidthF(hpStr);
-            drawHudText(context, hpStr, baseW - hw - 7, 5, ratio > 0.5f ? TEXT_GREEN : (ratio > 0.25f ? 0xFFF59E0B : 0xFFEF4444));
-        }
-
-        int barX = 36;
-        int barY = 18;
-        int barW = baseW - 43;
-        int barH = 5;
-        drawRoundedRect(context, barX, barY, barW, barH, 2, 0xFF272733);
+        // Sleek Pulse gradient HP bar + absorption overlay
+        int barX = 39;
+        int barY = 20;
+        int barW = baseW - 46;
+        int barH = 6;
+        drawRoundedRect(context, barX, barY, barW, barH, 3, 0x28FFFFFF);
         int trailW = Math.max(targetTrailRatio > 0 ? 4 : 0, Math.round(barW * targetTrailRatio));
         if (trailW > 0) {
-            drawRoundedRect(context, barX, barY, trailW, barH, 2, 0xCCFFFFFF);
+            drawRoundedRect(context, barX, barY, trailW, barH, 3, 0xAAFFFFFF);
         }
         int fillW = Math.max(ratio > 0 ? 4 : 0, Math.round(barW * ratio));
         if (fillW > 0) {
-            drawRoundedRect(context, barX, barY, fillW, barH, 2, VisualConfig.getAccentColor());
+            int colR = SmoothUiRenderer.lerpArgb(accent, 0xFFFFFFFF, 0.35f);
+            SmoothUiRenderer.drawHorizontalGradient(context, barX, barY, fillW, barH, accent, colR);
+            context.fill(barX, barY, barX + fillW, barY + 1, 0x35FFFFFF);
+        }
+        if (abs > 0.1f) {
+            float absFrac = Math.min(1f, abs / maxHp);
+            int absW = Math.max(3, Math.round(barW * absFrac));
+            SmoothUiRenderer.drawHorizontalGradient(context, barX, barY + barH - 2, absW, 2, 0xFFF59E0B, 0xFFFDE047);
         }
 
         double dist = Math.sqrt(client.player.squaredDistanceTo(target));
         int pops = VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_TRACKER) ? VisualState.getTotemPopCount(target.getId()) : 0;
         String distText = pops > 0 ? String.format("%.1fm • T:%d", dist, pops) : String.format("%.1fm", dist);
-        SmoothFontRenderer.drawString(context, distText, 36, 26, pops > 0 ? 0xFFFBBF24 : TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        SmoothFontRenderer.drawString(context, distText, 39, 31, pops > 0 ? 0xFFFBBF24 : TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
 
-        // Compact target armor icons on bottom right
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        int ax = baseW - 46;
-        for (EquipmentSlot slot : slots) {
-            ItemStack st = target.getEquippedStack(slot);
-            if (!st.isEmpty()) {
-                context.getMatrices().pushMatrix();
-                context.getMatrices().translate(ax, 25);
-                context.getMatrices().scale(0.65f, 0.65f);
-                context.drawItem(st, 0, 0);
-                context.getMatrices().popMatrix();
+        if (VisualConfig.targetShowArmor) {
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            int ax = baseW - 47;
+            for (EquipmentSlot slot : slots) {
+                ItemStack st = target.getEquippedStack(slot);
+                if (!st.isEmpty()) {
+                    context.getMatrices().pushMatrix();
+                    context.getMatrices().translate(ax, 29);
+                    context.getMatrices().scale(0.68f, 0.68f);
+                    context.drawItem(st, 0, 0);
+                    context.getMatrices().popMatrix();
+                }
+                ax += 10;
             }
-            ax += 10;
         }
 
         context.getMatrices().popMatrix();
@@ -740,21 +879,26 @@ public class HudRenderer {
     // ─── CPS Pill ───────────────────────────────────────────────────────
 
     private static String formatCpsText() {
-        return "CPS: " + VisualState.getLeftCps() + " | " + VisualState.getRightCps();
+        return switch (VisualConfig.cpsFormatPreset) {
+            case 1 -> "LMB: " + VisualState.getLeftCps();
+            case 2 -> "CPS: " + (VisualState.getLeftCps() + VisualState.getRightCps());
+            default -> "CPS: " + VisualState.getLeftCps() + " | " + VisualState.getRightCps();
+        };
     }
 
     private static void renderCpsPill(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.CPS_COUNTER, client);
         float scale = VisualConfig.cpsCounter.getScale();
         String text = formatCpsText();
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
 
         context.getMatrices().popMatrix();
     }
@@ -762,10 +906,15 @@ public class HudRenderer {
     // ─── KryticWorld Server & Session HUD ───────────────────────────────
 
     private static String formatServerInfoText(MinecraftClient client) {
-        ServerInfo info = client.getCurrentServerEntry();
-        String host = (info != null && info.address != null && !info.address.isEmpty()) ? info.address : "KryticWorld";
+        String host;
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.STREAMER_MODE) && VisualConfig.streamerHideServer) {
+            host = "Private Server";
+        } else {
+            ServerInfo info = client.getCurrentServerEntry();
+            host = (info != null && info.address != null && !info.address.isEmpty()) ? info.address : "KryticWorld";
+        }
         if (host.length() > 22) host = host.substring(0, 22);
-        return host + " | " + VisualState.getSessionDurationFormatted();
+        return VisualConfig.serverInfoShowSession ? (host + " | " + VisualState.getSessionDurationFormatted()) : host;
     }
 
     private static void renderServerInfoPill(DrawContext context, MinecraftClient client) {
@@ -812,26 +961,32 @@ public class HudRenderer {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.COOLDOWNS, client);
         float scale = VisualConfig.cooldowns.getScale();
         int rows = Math.max(1, list.size());
-        int baseW = 86;
-        int baseH = 18 + rows * 16;
+        int baseW = 94;
+        int baseH = 20 + rows * 17;
+        int accent = VisualConfig.getAccentColor();
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
-        drawHudCard(context, 0, 0, baseW, baseH, 6);
-        drawHudText(context, "Кулдауны", 6, 3, VisualConfig.getAccentColor());
+        drawHudCard(context, 0, 0, baseW, baseH, 7);
+        drawPulseHeader(context, baseW, "Кулдауны", null, accent);
 
-        int y = 16;
+        int y = 18;
         if (list.isEmpty()) {
-            context.drawItem(new ItemStack(Items.ENDER_PEARL), 4, y);
-            drawHudTextCentered(context, "Готов", 23, y, 16, TEXT_MUTED);
+            context.drawItem(new ItemStack(Items.ENDER_PEARL), 5, y);
+            drawHudTextCentered(context, "Готов", 24, y, 16, TEXT_MUTED);
         } else {
             for (CooldownEntry entry : list) {
-                context.drawItem(entry.stack, 4, y);
+                context.drawItem(entry.stack, 5, y);
                 String rem = VisualState.formatCooldownRemaining(entry.group, entry.progress);
-                drawHudTextCentered(context, rem, 24, y, 16, TEXT_WHITE);
-                y += 16;
+                drawHudTextCentered(context, rem, 25, y, 13, TEXT_WHITE);
+                if (VisualConfig.cooldownsShowBars) {
+                    drawRoundedRect(context, 25, y + 13, baseW - 31, 2, 1, 0x24FFFFFF);
+                    int barW = Math.max(2, Math.round((baseW - 31) * entry.progress));
+                    SmoothUiRenderer.drawHorizontalGradient(context, 25, y + 13, barW, 2, accent, 0xFFFFFFFF);
+                }
+                y += 17;
             }
         }
 
@@ -841,7 +996,12 @@ public class HudRenderer {
     // ─── Ping & TPS Pill ────────────────────────────────────────────────
 
     private static String formatTpsPingText(MinecraftClient client) {
-        return String.format("%d ms | TPS %.1f", getPing(client), VisualState.getEstimatedTps());
+        if (VisualConfig.tpsPingShowMs && VisualConfig.tpsPingShowTps) {
+            return String.format("%d ms | TPS %.1f", getPing(client), VisualState.getEstimatedTps());
+        } else if (VisualConfig.tpsPingShowMs) {
+            return getPing(client) + " ms";
+        }
+        return String.format("TPS %.1f", VisualState.getEstimatedTps());
     }
 
     private static void renderTpsPingPill(DrawContext context, MinecraftClient client) {
@@ -853,26 +1013,41 @@ public class HudRenderer {
         String sep = " | ";
         String tStr = String.format("TPS %.1f", tps);
 
-        int baseW = hudWidth(pStr + sep + tStr) + 16;
+        int baseW = 10 + hudWidth(formatTpsPingText(client)) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        float cx = 8;
-        int pCol = ping < 70 ? TEXT_GREEN : (ping < 140 ? 0xFFF59E0B : 0xFFEF4444);
-        drawHudTextCentered(context, pStr, cx, 0, 18, pCol);
-        cx += hudWidthF(pStr);
-        drawHudTextCentered(context, sep, cx, 0, 18, TEXT_MUTED);
-        cx += hudWidthF(sep);
-        int tCol = tps >= 18.0 ? TEXT_GREEN : (tps >= 14.0 ? 0xFFF59E0B : 0xFFEF4444);
-        drawHudTextCentered(context, tStr, cx, 0, 18, tCol);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        float cx = 10;
+        if (VisualConfig.tpsPingShowMs) {
+            int pCol = ping < 70 ? TEXT_GREEN : (ping < 140 ? 0xFFF59E0B : 0xFFEF4444);
+            drawHudTextCentered(context, pStr, cx, 0, 18, pCol);
+            cx += hudWidthF(pStr);
+            if (VisualConfig.tpsPingShowTps) {
+                drawHudTextCentered(context, sep, cx, 0, 18, TEXT_MUTED);
+                cx += hudWidthF(sep);
+            }
+        }
+        if (VisualConfig.tpsPingShowTps) {
+            int tCol = tps >= 18.0 ? TEXT_GREEN : (tps >= 14.0 ? 0xFFF59E0B : 0xFFEF4444);
+            drawHudTextCentered(context, tStr, cx, 0, 18, tCol);
+        }
 
         context.getMatrices().popMatrix();
     }
 
     // ─── Combo Counter ──────────────────────────────────────────────────
+
+    private static String getComboPrefix() {
+        return switch (VisualConfig.comboLabelPreset) {
+            case 1 -> "Hits: ";
+            case 2 -> "Streak: ";
+            default -> "Combo: ";
+        };
+    }
 
     private static void renderComboPill(DrawContext context, MinecraftClient client) {
         int combo = VisualState.getComboCount();
@@ -881,17 +1056,18 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.COMBO_HUD, client);
         float scale = VisualConfig.comboHud.getScale();
-        String label = "Combo: ";
+        String label = getComboPrefix();
         String val = String.valueOf(combo);
-        int baseW = Math.max(hudWidth("Combo: 99"), hudWidth(label + val)) + 16;
+        int baseW = 10 + Math.max(hudWidth(label + "99"), hudWidth(label + val)) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, label, 8, 0, 18, TEXT_MUTED);
-        drawHudTextCentered(context, val, 8 + hudWidthF(label), 0, 18, VisualConfig.getAccentColor());
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, label, 10, 0, 18, TEXT_MUTED);
+        drawHudTextCentered(context, val, 10 + hudWidthF(label), 0, 18, VisualConfig.getAccentColor());
 
         context.getMatrices().popMatrix();
     }
@@ -901,20 +1077,27 @@ public class HudRenderer {
     private static void renderInventoryHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.INVENTORY, client);
         float scale = VisualConfig.inventory.getScale();
-        int baseW = 9 * 18 + 8;
-        int baseH = 3 * 18 + 8;
+        int topOff = VisualConfig.inventoryShowTitle ? 16 : 0;
+        int baseW = 9 * 18 + 10;
+        int baseH = topOff + 3 * 18 + 10;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, baseH, 8);
+        if (VisualConfig.inventoryShowTitle) {
+            drawPulseHeader(context, baseW, "Инвентарь", null, VisualConfig.getAccentColor());
+        }
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int slot = 9 + row * 9 + col;
-                int ix = 4 + col * 18;
-                int iy = 4 + row * 18;
+                int ix = 5 + col * 18;
+                int iy = 5 + topOff + row * 18;
+                if (VisualConfig.inventoryShowGrid) {
+                    drawRoundedRect(context, ix, iy, 17, 17, 3, 0x16FFFFFF);
+                }
                 ItemStack stack = client.player.getInventory().getStack(slot);
                 if (!stack.isEmpty()) {
                     context.drawItem(stack, ix + 1, iy + 1);
@@ -946,10 +1129,10 @@ public class HudRenderer {
             }
         }
 
-        int aBg = Math.round(0x8C * alpha);
-        int bgCol = (aBg << 24) | 0x0A0D14;
+        int aBg = Math.round(0x9C * alpha);
+        int bgCol = (aBg << 24) | 0x090C14;
         int borderCol = (Math.round(0x66 * alpha) << 24) | (VisualConfig.getAccentColor() & 0x00FFFFFF);
-        int glassRim = (Math.round(0x28 * alpha) << 24) | 0xFFFFFF;
+        int glassRim = (Math.round(0x2E * alpha) << 24) | 0xFFFFFF;
         int textCol = (Math.round(0xFF * alpha) << 24) | 0xF8FAFC;
 
         drawRoundedRect(context, tx, ty, tw, th, 11, bgCol);
@@ -959,7 +1142,7 @@ public class HudRenderer {
         drawHudTextCentered(context, msg, tx + 26, ty, th, textCol);
     }
 
-    // ─── Drawing Primitives ─────────────────────────────────────────────
+    // ─── Drawing Primitives (Pulse Glassmorphism) ───────────────────────
 
     private static int hudWidth(String text) {
         return (int) Math.ceil(hudWidthF(text));
@@ -972,31 +1155,37 @@ public class HudRenderer {
     private static void drawHudCard(DrawContext context, int x, int y, int w, int h, int baseRadius) {
         int r = VisualConfig.applyCornerRadius(baseRadius);
         int bg = VisualConfig.getIslandBgColor();
-        int style = VisualConfig.hudStyle; // 0:Стекло, 1:Неон, 2:Минимал, 3:Прозрачн
         int alpha = (bg >>> 24) & 0xFF;
         int accent = VisualConfig.getAccentColor() & 0x00FFFFFF;
+        SmoothUiRenderer.drawPulseGlassCard(context, x, y, w, h, r, alpha, accent, VisualConfig.hudStyle);
+    }
 
-        if (style == 3) { // Прозрачный (ультра-лёгкий Pulse-стиль)
-            drawRoundedRect(context, x, y, w, h, r, (Math.min(0x32, alpha) << 24) | 0x0A0D14);
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x26FFFFFF);
-            return;
-        }
+    private static void drawPulsePillAccent(DrawContext context, int h, int accent) {
+        drawRoundedRect(context, 5, 4, 2, Math.max(4, h - 8), 1, accent);
+    }
 
-        if (alpha > 10 && style != 2) {
-            int shA = Math.min(0x28, alpha / 4);
-            drawRoundedRect(context, x + 1, y + 1, w, h, r, shA << 24);
+    private static void drawPulseHeader(DrawContext context, int w, String title, String badge, int accent) {
+        drawRoundedRect(context, 6, 4, 2, 8, 1, accent);
+        drawHudText(context, title, 11, 3, TEXT_WHITE);
+        if (badge != null && !badge.isEmpty()) {
+            float bw = SmoothFontRenderer.getWidth(badge, SmoothFontRenderer.SIZE_SMALL) + 6f;
+            int bx = w - Math.round(bw) - 6;
+            drawRoundedRect(context, bx, 3, Math.round(bw), 10, 3, (0x2A << 24) | (accent & 0x00FFFFFF));
+            SmoothFontRenderer.drawCenteredY(context, badge, bx + 3f, 3, 10, accent, SmoothFontRenderer.SIZE_SMALL);
         }
-        drawRoundedRect(context, x, y, w, h, r, bg);
+        context.fill(5, 15, w - 5, 16, 0x1AFFFFFF);
+    }
 
-        if (style == 1) { // Неон (тонкая светящаяся акцентная обводка + мягкий ореол)
-            SmoothUiRenderer.drawRoundedOutline(context, x - 1, y - 1, w + 2, h + 2, r + 1, (0x24 << 24) | accent);
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0xAA << 24) | accent);
-        } else if (style == 2) { // Минимал
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x1AFFFFFF);
-        } else { // Стекло (как PulseVisuals: полупрозрачный тёмный фон + тончайшая 1px обводка)
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, 0x2CFFFFFF);
-            SmoothUiRenderer.drawRoundedOutline(context, x, y, w, h, r, (0x34 << 24) | accent);
+    private static void drawAlertCard(DrawContext context, int w, int h, int bgHex, int rimHex, String msg, int textHex) {
+        boolean pulseOn = !VisualConfig.alertPulseAnim || ((System.currentTimeMillis() / 350L) % 2L == 0L);
+        int bg = (pulseOn ? 0xC8 : 0x88) << 24 | (bgHex & 0x00FFFFFF);
+        int r = VisualConfig.applyCornerRadius(7);
+        drawRoundedRect(context, 0, 0, w, h, r, bg);
+        if (w > 6) {
+            context.fillGradient(3, 1, w - 3, h / 2, 0x16FFFFFF, 0x00FFFFFF);
         }
+        SmoothUiRenderer.drawRoundedOutline(context, 0, 0, w, h, r, 0xFF000000 | (rimHex & 0x00FFFFFF));
+        drawHudTextCentered(context, msg, (w - hudWidthF(msg)) * 0.5f, 0, h, 0xFF000000 | (textHex & 0x00FFFFFF));
     }
 
     private static void drawHudText(DrawContext context, String text, float x, float y, int color) {
@@ -1062,10 +1251,9 @@ public class HudRenderer {
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        float titleW = hudWidthF(title);
-        drawHudText(context, title, (baseW - titleW) * 0.5f, 4, VisualConfig.getAccentColor());
+        drawPulseHeader(context, baseW, SmoothFontRenderer.trimToWidth(title, baseW - 18f, SmoothFontRenderer.SIZE_REGULAR), null, VisualConfig.getAccentColor());
 
-        int y = 17;
+        int y = 18;
         for (int i = 0; i < lines.size(); i++) {
             drawHudText(context, lines.get(i), 8, y, TEXT_WHITE);
             String sc = scores.get(i);
@@ -1089,6 +1277,7 @@ public class HudRenderer {
         float scale = VisualConfig.bossbar.getScale();
         int baseW = 184;
         int rowH = 22;
+        int accent = VisualConfig.getAccentColor();
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
@@ -1097,7 +1286,7 @@ public class HudRenderer {
         int y = 0;
         int shown = 0;
         for (ClientBossBar bar : bossBars.values()) {
-            if (shown >= 3) break;
+            if (shown >= VisualConfig.bossbarMaxCount) break;
             drawHudCard(context, 0, y, baseW, rowH, 8);
             String title = SmoothFontRenderer.trimToWidth(bar.getName().getString(), baseW - 16f, SmoothFontRenderer.SIZE_REGULAR);
             float tw = hudWidthF(title);
@@ -1106,10 +1295,15 @@ public class HudRenderer {
             int barX = 10;
             int barY = y + 14;
             int barW = baseW - 20;
-            drawRoundedRect(context, barX, barY, barW, 4, 2, 0xFF272733);
+            drawRoundedRect(context, barX, barY, barW, 4, 2, 0x26FFFFFF);
             int fillW = Math.max(bar.getPercent() > 0.01f ? 4 : 0, Math.round(barW * Math.max(0f, Math.min(1f, bar.getPercent()))));
             if (fillW > 0) {
-                drawRoundedRect(context, barX, barY, fillW, 4, 2, VisualConfig.getAccentColor());
+                if (VisualConfig.bossbarStyle == 0) {
+                    int colR = SmoothUiRenderer.lerpArgb(accent, 0xFFFFFFFF, 0.3f);
+                    SmoothUiRenderer.drawHorizontalGradient(context, barX, barY, fillW, 4, accent, colR);
+                } else {
+                    drawRoundedRect(context, barX, barY, fillW, 4, 2, accent);
+                }
             }
             y += rowH + 4;
             shown++;
@@ -1179,29 +1373,35 @@ public class HudRenderer {
 
     // ─── Clock HUD ──────────────────────────────────────────────────────
 
-    private static void renderClockPill(DrawContext context, MinecraftClient client) {
-        String realTime = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+    private static String formatClockText(MinecraftClient client) {
+        String pat = VisualConfig.clock24h ? "HH:mm" : "hh:mm a";
+        String realTime = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern(pat));
+        if (!VisualConfig.clockShowMcTime) return realTime;
         long wt = client.world != null ? (client.world.getTimeOfDay() % 24000L) : 0L;
         int mcH = (int) ((wt / 1000L + 6) % 24);
         int mcM = (int) ((wt % 1000L) * 60 / 1000L);
-        String text = String.format("%s | %02d:%02d", realTime, mcH, mcM);
+        return String.format("%s | MC %02d:%02d", realTime, mcH, mcM);
+    }
 
+    private static void renderClockPill(DrawContext context, MinecraftClient client) {
+        String text = formatClockText(client);
         Bounds b = getModuleBounds(VisualConfig.ModuleId.CLOCK, client);
         float scale = VisualConfig.clock.getScale();
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
     // ─── Biome HUD ──────────────────────────────────────────────────────
 
     private static String formatBiomeText(MinecraftClient client) {
-        if (client.world == null || client.player == null) return "Biome: Plains";
+        if (client.world == null || client.player == null) return "Plains";
         String raw = client.world.getBiome(client.player.getBlockPos()).getKey()
                 .map(k -> k.getValue().getPath()).orElse("plains");
         String[] parts = raw.split("_");
@@ -1211,6 +1411,9 @@ public class HudRenderer {
             if (sb.length() > 0) sb.append(' ');
             sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
         }
+        if (VisualConfig.biomeShowHeight) {
+            sb.append(" (Y:").append(client.player.getBlockY()).append(')');
+        }
         return sb.toString();
     }
 
@@ -1218,13 +1421,14 @@ public class HudRenderer {
         String text = formatBiomeText(client);
         Bounds b = getModuleBounds(VisualConfig.ModuleId.BIOME, client);
         float scale = VisualConfig.biome.getScale();
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
@@ -1234,44 +1438,62 @@ public class HudRenderer {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.FPS_GRAPH, client);
         float scale = VisualConfig.fpsGraph.getScale();
         int baseW = 104;
-        int baseH = 36;
+        int baseH = 38;
         int[] samples = VisualState.getFpsSamplesOrdered();
         int maxFps = 60;
-        for (int s : samples) if (s > maxFps) maxFps = s;
+        long sum = 0;
+        for (int s : samples) {
+            if (s > maxFps) maxFps = s;
+            sum += s;
+        }
+        int avg = (int) (sum / Math.max(1, samples.length));
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
-        drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudText(context, client.getCurrentFps() + " FPS", 6, 3, TEXT_WHITE);
-
-        int gx = 6, gy = 15, gw = baseW - 12, gh = 16;
         int accent = VisualConfig.getAccentColor();
-        int barW = Math.max(1, gw / samples.length);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
+        drawPulseHeader(context, baseW, client.getCurrentFps() + " FPS", VisualConfig.fpsGraphShowAvg ? ("~" + avg) : null, accent);
+
+        int gx = 6, gy = 17, gw = baseW - 12, gh = 17;
         for (int i = 0; i < samples.length; i++) {
             float frac = Math.min(1f, samples[i] / (float) maxFps);
             int bh = Math.max(1, Math.round(gh * frac));
             int bx = gx + i * 2;
-            if (bx + barW > gx + gw) break;
-            context.fill(bx, gy + gh - bh, bx + 1, gy + gh, accent);
+            if (bx + 1 > gx + gw) break;
+            if (VisualConfig.fpsGraphFill) {
+                context.fillGradient(bx, gy + gh - bh, bx + 2, gy + gh, accent, (0x28 << 24) | (accent & 0x00FFFFFF));
+            } else {
+                context.fill(bx, gy + gh - bh, bx + 2, gy + gh - bh + 2, accent);
+            }
         }
         context.getMatrices().popMatrix();
     }
 
-    // ─── Speedometer (BPS) ──────────────────────────────────────────────
+    // ─── Speedometer (BPS / Km/h) ───────────────────────────────────────
+
+    private static String formatSpeedText() {
+        double bps = VisualState.getCurrentBps();
+        return switch (VisualConfig.speedUnitPreset) {
+            case 1 -> String.format("%.1f км/ч", bps * 3.6);
+            case 2 -> String.format("%.2f m/s", bps);
+            default -> String.format("%.1f BPS", bps);
+        };
+    }
 
     private static void renderSpeedometerPill(DrawContext context, MinecraftClient client) {
-        String text = String.format("%.1f BPS", VisualState.getCurrentBps());
+        String text = formatSpeedText();
         Bounds b = getModuleBounds(VisualConfig.ModuleId.SPEEDOMETER, client);
         float scale = VisualConfig.speedometer.getScale();
-        int baseW = Math.max(hudWidth("00.0 BPS"), hudWidth(text)) + 16;
+        int baseW = 10 + Math.max(hudWidth("00.00 км/ч"), hudWidth(text)) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
@@ -1280,15 +1502,18 @@ public class HudRenderer {
     private static void renderSessionStatsHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.SESSION_STATS, client);
         float scale = VisualConfig.sessionStats.getScale();
-        int baseW = 108, baseH = 44;
+        int baseW = 114, baseH = 48;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudText(context, "Сессия: " + VisualState.getSessionDurationFormatted(), 6, 4, VisualConfig.getAccentColor());
-        drawHudText(context, "Удары: " + VisualState.getSessionHits(), 6, 17, TEXT_WHITE);
-        drawHudText(context, "Смерти: " + VisualState.getSessionDeaths(), 6, 29, TEXT_MUTED);
+        drawPulseHeader(context, baseW, "Сессия", VisualState.getSessionDurationFormatted(), VisualConfig.getAccentColor());
+        drawHudText(context, "Удары: " + VisualState.getSessionHits(), 7, 19, TEXT_WHITE);
+        String line2 = VisualConfig.sessionShowKd
+                ? String.format("K/D: %d / %d", VisualState.getSessionKills(), VisualState.getSessionDeaths())
+                : ("Смерти: " + VisualState.getSessionDeaths());
+        drawHudText(context, line2, 7, 32, TEXT_MUTED);
         context.getMatrices().popMatrix();
     }
 
@@ -1301,7 +1526,7 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.HELD_ITEM, client);
         float scale = VisualConfig.heldItem.getScale();
-        int baseW = 96, baseH = 22;
+        int baseW = 102, baseH = 24;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
@@ -1309,15 +1534,20 @@ public class HudRenderer {
         drawHudCard(context, 0, 0, baseW, baseH, 8);
 
         if (!stack.isEmpty() && stack.isDamageable()) {
-            context.drawItem(stack, 4, 3);
-            int max = stack.getMaxDamage();
+            context.drawItem(stack, 5, 4);
+            int max = Math.max(1, stack.getMaxDamage());
             int rem = Math.max(0, max - stack.getDamage());
             int pct = Math.max(0, Math.round((rem * 100f) / max));
             int col = pct > 50 ? TEXT_GREEN : (pct > 25 ? 0xFFF59E0B : 0xFFEF4444);
-            drawHudTextCentered(context, rem + " (" + pct + "%)", 24, 0, baseH, col);
+            String txt = VisualConfig.heldItemExactNum ? (rem + " (" + pct + "%)") : (pct + "%");
+            drawHudTextCentered(context, txt, 25, 0, VisualConfig.heldItemShowBar ? 18 : baseH, col);
+            if (VisualConfig.heldItemShowBar) {
+                drawRoundedRect(context, 25, 18, baseW - 31, 2, 1, 0x24FFFFFF);
+                drawRoundedRect(context, 25, 18, Math.max(2, Math.round((baseW - 31) * (pct / 100f))), 2, 1, col);
+            }
         } else {
-            context.drawItem(new ItemStack(Items.DIAMOND_SWORD), 4, 3);
-            drawHudTextCentered(context, "1561 (100%)", 24, 0, baseH, TEXT_MUTED);
+            context.drawItem(new ItemStack(Items.DIAMOND_SWORD), 5, 4);
+            drawHudTextCentered(context, "1561 (100%)", 25, 0, baseH, TEXT_MUTED);
         }
         context.getMatrices().popMatrix();
     }
@@ -1327,7 +1557,7 @@ public class HudRenderer {
     private static void renderPingGraphHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.PING_GRAPH, client);
         float scale = VisualConfig.pingGraph.getScale();
-        int baseW = 104, baseH = 36;
+        int baseW = 104, baseH = 38;
         int[] samples = VisualState.getPingSamplesOrdered();
         int maxPing = 100;
         for (int s : samples) if (s > maxPing) maxPing = s;
@@ -1336,17 +1566,21 @@ public class HudRenderer {
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
+        int ping = getPing(client);
+        int col = !VisualConfig.pingGraphColorCoded ? VisualConfig.getAccentColor()
+                : (ping < 80 ? TEXT_GREEN : (ping < 150 ? 0xFFF59E0B : 0xFFEF4444));
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudText(context, getPing(client) + " ms", 6, 3, TEXT_WHITE);
+        drawPulseHeader(context, baseW, ping + " ms", null, col);
 
-        int gx = 6, gy = 15, gw = baseW - 12, gh = 16;
-        int accent = VisualConfig.getAccentColor();
+        int gx = 6, gy = 17, gw = baseW - 12, gh = 17;
         for (int i = 0; i < samples.length; i++) {
             float frac = Math.min(1f, samples[i] / (float) maxPing);
             int bh = Math.max(1, Math.round(gh * frac));
             int bx = gx + i * 2;
             if (bx + 1 > gx + gw) break;
-            context.fill(bx, gy + gh - bh, bx + 1, gy + gh, accent);
+            int barCol = !VisualConfig.pingGraphColorCoded ? col
+                    : (samples[i] < 80 ? TEXT_GREEN : (samples[i] < 150 ? 0xFFF59E0B : 0xFFEF4444));
+            context.fillGradient(bx, gy + gh - bh, bx + 2, gy + gh, barCol, (0x28 << 24) | (barCol & 0x00FFFFFF));
         }
         context.getMatrices().popMatrix();
     }
@@ -1359,7 +1593,8 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.MEDIA_HUD, client);
         float scale = VisualConfig.mediaHud.getScale();
-        int baseW = 148, baseH = 30;
+        int baseW = 152, baseH = 32;
+        int accent = VisualConfig.getAccentColor();
 
         String title = MediaLyricsManager.hasTrack() ? MediaLyricsManager.getCurrentTitle() : "Нет активного трека";
         String artist = MediaLyricsManager.hasTrack() ? MediaLyricsManager.getCurrentArtist() : "Включи музыку в плеере";
@@ -1372,29 +1607,36 @@ public class HudRenderer {
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        String tShow = SmoothFontRenderer.trimToWidth("♪ " + title, baseW - 14f, SmoothFontRenderer.SIZE_REGULAR);
-        String aShow = SmoothFontRenderer.trimToWidth(artist, baseW - 14f, SmoothFontRenderer.SIZE_SMALL);
-        drawHudText(context, tShow, 7, 3, TEXT_WHITE);
-        SmoothFontRenderer.drawString(context, aShow, 7, 14, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        drawPulsePillAccent(context, 18, accent);
+        String tShow = SmoothFontRenderer.trimToWidth(title, baseW - 18f, SmoothFontRenderer.SIZE_REGULAR);
+        String aShow = SmoothFontRenderer.trimToWidth(artist, baseW - (VisualConfig.mediaHudShowTime ? 48f : 18f), SmoothFontRenderer.SIZE_SMALL);
+        drawHudText(context, tShow, 10, 4, TEXT_WHITE);
+        SmoothFontRenderer.drawString(context, aShow, 10, 15, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        if (VisualConfig.mediaHudShowTime && MediaLyricsManager.hasTrack()) {
+            int ps = (int) pos;
+            String tm = String.format("%d:%02d", ps / 60, ps % 60);
+            SmoothFontRenderer.drawString(context, tm, baseW - SmoothFontRenderer.getWidth(tm, SmoothFontRenderer.SIZE_SMALL) - 7, 15, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+        }
 
-        drawRoundedRect(context, 7, 24, baseW - 14, 3, 1, 0xFF272733);
+        drawRoundedRect(context, 7, 25, baseW - 14, 3, 1, 0x26FFFFFF);
         int fillW = Math.max(frac > 0.01f ? 3 : 0, Math.round((baseW - 14) * frac));
         if (fillW > 0) {
-            drawRoundedRect(context, 7, 24, fillW, 3, 1, VisualConfig.getAccentColor());
+            SmoothUiRenderer.drawHorizontalGradient(context, 7, 25, fillW, 3, accent, 0xFFFFFFFF);
         }
         context.getMatrices().popMatrix();
     }
 
-    // ─── Armor Status Alert (<15%) ──────────────────────────────────────
+    // ─── Armor Status Alert ─────────────────────────────────────────────
 
     private static void renderArmorAlert(DrawContext context, MinecraftClient client) {
+        int thr = VisualConfig.alertArmorPctPreset == 0 ? 10 : (VisualConfig.alertArmorPctPreset == 2 ? 25 : 15);
         boolean low = false;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack st = client.player.getEquippedStack(slot);
             if (!st.isEmpty() && st.isDamageable()) {
                 int max = st.getMaxDamage();
                 int rem = max - st.getDamage();
-                if (max > 0 && (rem * 100f / max) < 15.0f) {
+                if (max > 0 && (rem * 100f / max) < thr) {
                     low = true;
                     break;
                 }
@@ -1405,38 +1647,37 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.ARMOR_ALERT, client);
         float scale = VisualConfig.armorAlert.getScale();
-        int baseW = 112, baseH = 18;
-        boolean pulse = (System.currentTimeMillis() / 350) % 2 == 0;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, pulse ? 0xCC7F1D1D : 0xCC18181F);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
-        String msg = "! Броня < 15% !";
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
-
+        drawAlertCard(context, 112, 18, 0x7F1D1D, 0xEF4444, "! Броня < " + thr + "% !", 0xFCA5A5);
         context.getMatrices().popMatrix();
     }
 
     // ─── Hit Distance HUD ───────────────────────────────────────────────
+
+    private static String formatHitDistanceText() {
+        double d = VisualState.getLastHitDist();
+        return String.format("Reach: %.2f m", d > 0 ? d : 2.85);
+    }
 
     private static void renderHitDistancePill(DrawContext context, MinecraftClient client) {
         double d = VisualState.getLastHitDist();
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (d <= 0.0 && !inChat) return;
 
-        String text = String.format("Reach: %.2f m", d > 0 ? d : 2.85);
+        String text = formatHitDistanceText();
         Bounds b = getModuleBounds(VisualConfig.ModuleId.HIT_DISTANCE, client);
         float scale = VisualConfig.hitDistance.getScale();
-        int baseW = Math.max(hudWidth("Reach: 3.00 m"), hudWidth(text)) + 16;
+        int baseW = 10 + Math.max(hudWidth("Reach: 3.00 m"), hudWidth(text)) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
@@ -1454,13 +1695,14 @@ public class HudRenderer {
         String text = formatChunkText(client);
         Bounds b = getModuleBounds(VisualConfig.ModuleId.CHUNK_HUD, client);
         float scale = VisualConfig.chunkHud.getScale();
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_MUTED);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
@@ -1471,9 +1713,11 @@ public class HudRenderer {
         if (alpha <= 0.02f) return;
         int cx = context.getScaledWindowWidth() / 2;
         int cy = context.getScaledWindowHeight() / 2;
-        int col = (Math.round(255 * alpha) << 24) | (VisualConfig.getAccentColor() & 0x00FFFFFF);
+        int rgb = VisualConfig.hitmarkerColorIndex == 6 ? 0xFFFFFF : (VisualConfig.getExtraColorRgb(VisualConfig.hitmarkerColorIndex, 0f) & 0x00FFFFFF);
+        int col = (Math.round(255 * alpha) << 24) | rgb;
+        int end = VisualConfig.hitmarkerSizePreset == 0 ? 5 : (VisualConfig.hitmarkerSizePreset == 2 ? 9 : 7);
 
-        for (int i = 3; i <= 7; i++) {
+        for (int i = 3; i <= end; i++) {
             context.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, col);
             context.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, col);
             context.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, col);
@@ -1481,13 +1725,14 @@ public class HudRenderer {
         }
     }
 
-    // ─── Potion Alert (<10s) ────────────────────────────────────────────
+    // ─── Potion Alert ───────────────────────────────────────────────────
 
     private static void renderPotionAlert(DrawContext context, MinecraftClient client) {
+        int secThr = VisualConfig.alertPotionSecPreset == 0 ? 5 : (VisualConfig.alertPotionSecPreset == 2 ? 15 : 10);
         String expiringName = null;
         int expiringSec = 999;
         for (StatusEffectInstance eff : client.player.getStatusEffects()) {
-            if (eff.getEffectType().value().isBeneficial() && !eff.isInfinite() && eff.getDuration() > 0 && eff.getDuration() < 200) {
+            if (eff.getEffectType().value().isBeneficial() && !eff.isInfinite() && eff.getDuration() > 0 && eff.getDuration() < secThr * 20) {
                 int s = Math.max(1, eff.getDuration() / 20);
                 if (s < expiringSec) {
                     expiringSec = s;
@@ -1503,16 +1748,12 @@ public class HudRenderer {
         int baseW = 118, baseH = 18;
         String msg = expiringName != null
                 ? SmoothFontRenderer.trimToWidth("! " + expiringName + " " + expiringSec + "с !", baseW - 12f, SmoothFontRenderer.SIZE_REGULAR)
-                : "! Зелье < 10с !";
+                : "! Зелье < " + secThr + "с !";
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC78350F);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
-
+        drawAlertCard(context, baseW, baseH, 0x78350F, 0xF59E0B, msg, 0xFDE68A);
         context.getMatrices().popMatrix();
     }
 
@@ -1523,30 +1764,34 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.PICKUP_LOGGER, client);
         float scale = VisualConfig.pickupLogger.getScale();
-        int baseW = 128;
-        int rows = Math.max(1, logs.size());
-        int baseH = 18 + rows * 16;
+        int baseW = 132;
+        int maxRows = Math.max(1, VisualConfig.pickupLoggerLimit);
+        int rows = Math.max(1, Math.min(maxRows, logs.size()));
+        int baseH = 20 + rows * 16;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
 
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudText(context, "Подобрано", 7, 4, VisualConfig.getAccentColor());
+        drawPulseHeader(context, baseW, "Подобрано", null, VisualConfig.getAccentColor());
 
         if (logs.isEmpty()) {
-            drawHudText(context, "+1 Предмет", 7, 20, TEXT_MUTED);
+            drawHudText(context, "+1 Предмет", 7, 21, TEXT_MUTED);
         } else {
-            int y = 18;
+            int y = 19;
+            int shown = 0;
             for (VisualState.PickupEntry pe : logs) {
+                if (shown >= maxRows) break;
                 context.getMatrices().pushMatrix();
                 context.getMatrices().translate(6, y);
                 context.getMatrices().scale(0.8f, 0.8f);
                 context.drawItem(pe.stack(), 0, 0);
                 context.getMatrices().popMatrix();
-                String itemName = SmoothFontRenderer.trimToWidth(pe.stack().getName().getString(), 70, SmoothFontRenderer.SIZE_SMALL);
+                String itemName = SmoothFontRenderer.trimToWidth(pe.stack().getName().getString(), 74, SmoothFontRenderer.SIZE_SMALL);
                 SmoothFontRenderer.drawCenteredY(context, "+" + pe.count() + " " + itemName, 22, y, 14, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
                 y += 16;
+                shown++;
             }
         }
 
@@ -1561,57 +1806,49 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.TOTEM_ALERT, client);
         float scale = VisualConfig.totemAlert.getScale();
-        int baseW = 126, baseH = 18;
         String msg = !hasOffhand ? "! Нет тотема в руке !" : "! Мало тотемов: " + totems + " !";
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC7F1D1D);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        drawAlertCard(context, 126, 18, 0x7F1D1D, 0xEF4444, msg, 0xFCA5A5);
         context.getMatrices().popMatrix();
     }
 
     private static void renderElytraAlert(DrawContext context, MinecraftClient client) {
+        int thr = VisualConfig.alertArmorPctPreset == 0 ? 10 : (VisualConfig.alertArmorPctPreset == 2 ? 25 : 15);
         ItemStack chest = client.player.getEquippedStack(EquipmentSlot.CHEST);
         boolean warn = chest.isOf(Items.ELYTRA) && chest.isDamageable()
-                && ((chest.getMaxDamage() - chest.getDamage()) / (float) Math.max(1, chest.getMaxDamage())) < 0.15f;
+                && ((chest.getMaxDamage() - chest.getDamage()) * 100f / Math.max(1, chest.getMaxDamage())) < thr;
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (!warn && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.ELYTRA_ALERT, client);
         float scale = VisualConfig.elytraAlert.getScale();
-        int baseW = 126, baseH = 18;
-        String msg = "! Элитры < 15% !";
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC78350F);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        drawAlertCard(context, 126, 18, 0x78350F, 0xF59E0B, "! Элитры < " + thr + "% !", 0xFDE68A);
         context.getMatrices().popMatrix();
     }
 
     private static void renderLagAlert(DrawContext context, MinecraftClient client) {
+        int pingThr = VisualConfig.alertLagPingPreset == 0 ? 140 : (VisualConfig.alertLagPingPreset == 2 ? 250 : 180);
         double tps = VisualState.getEstimatedTps();
         int ping = getPing(client);
-        boolean warn = tps < 16.0 || ping > 180;
+        boolean warn = tps < 16.0 || ping > pingThr;
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (!warn && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.LAG_ALERT, client);
         float scale = VisualConfig.lagAlert.getScale();
-        int baseW = 126, baseH = 18;
-        String msg = ping > 180 ? ("! Пинг: " + ping + "ms !") : String.format("! TPS: %.1f !", tps);
+        String msg = ping > pingThr ? ("! Пинг: " + ping + "ms !") : String.format("! TPS: %.1f !", tps);
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xCC7C2D12);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF97316);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFED7AA);
+        drawAlertCard(context, 126, 18, 0x7C2D12, 0xF97316, msg, 0xFED7AA);
         context.getMatrices().popMatrix();
     }
 
@@ -1622,62 +1859,68 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.COMBAT_LOG_HUD, client);
         float scale = VisualConfig.combatLog.getScale();
-        int baseW = 132;
-        int rows = Math.max(1, entries.size());
-        int baseH = 18 + rows * 12;
+        int baseW = 136;
+        int maxRows = Math.max(1, VisualConfig.combatLogLimit);
+        int rows = Math.max(1, Math.min(maxRows, entries.size()));
+        int baseH = 20 + rows * 12;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudText(context, "Combat Log", 7, 4, VisualConfig.getAccentColor());
+        drawPulseHeader(context, baseW, "Combat Log", null, VisualConfig.getAccentColor());
 
         if (entries.isEmpty()) {
-            SmoothFontRenderer.drawString(context, "Нет событий", 7, 17, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+            SmoothFontRenderer.drawString(context, "Нет событий", 7, 19, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
         } else {
-            int y = 17;
+            int y = 19;
+            int shown = 0;
             for (String line : entries) {
+                if (shown >= maxRows) break;
                 String trimmed = SmoothFontRenderer.trimToWidth(line, baseW - 14f, SmoothFontRenderer.SIZE_SMALL);
                 SmoothFontRenderer.drawString(context, trimmed, 7, y, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
                 y += 12;
+                shown++;
             }
         }
         context.getMatrices().popMatrix();
     }
 
-    private static void renderKillCounter(DrawContext context, MinecraftClient client) {
+    private static String formatKillCounterText() {
         int kills = VisualState.getSessionKills();
         int deaths = Math.max(1, VisualState.getSessionDeaths());
         double kd = kills / (double) deaths;
-        String text = String.format("Kills: %d (%.1f)", kills, kd);
+        return VisualConfig.killCounterShowKd ? String.format("Kills: %d (%.1f K/D)", kills, kd) : ("Kills: " + kills);
+    }
+
+    private static void renderKillCounter(DrawContext context, MinecraftClient client) {
+        String text = formatKillCounterText();
         Bounds b = getModuleBounds(VisualConfig.ModuleId.KILL_COUNTER, client);
         float scale = VisualConfig.killCounter.getScale();
-        int baseW = hudWidth(text) + 16;
+        int baseW = 10 + hudWidth(text) + 14;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, 18, 8);
-        drawHudTextCentered(context, text, 8, 0, 18, TEXT_WHITE);
+        drawPulsePillAccent(context, 18, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, text, 10, 0, 18, TEXT_WHITE);
         context.getMatrices().popMatrix();
     }
 
     private static void renderLowHpAlert(DrawContext context, MinecraftClient client) {
+        float thr = VisualConfig.alertLowHpPreset == 0 ? 4.0f : (VisualConfig.alertLowHpPreset == 2 ? 8.0f : 6.0f);
         float hp = client.player.getHealth();
         boolean inChat = client.currentScreen instanceof ChatScreen;
-        if (hp > 6.0f && !inChat) return;
+        if (hp > thr && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.LOW_HP_ALERT, client);
         float scale = VisualConfig.lowHpAlert.getScale();
-        int baseW = 124, baseH = 18;
-        String msg = String.format("! LOW HP: %.1f !", hp);
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA7F1D1D);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        drawAlertCard(context, 124, 18, 0x7F1D1D, 0xEF4444, String.format("! LOW HP: %.1f !", hp), 0xFCA5A5);
         context.getMatrices().popMatrix();
     }
 
@@ -1689,19 +1932,24 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.PVP_SUPPLIES, client);
         float scale = VisualConfig.pvpSupplies.getScale();
-        int baseW = 148, baseH = 22;
+        boolean compact = VisualConfig.pvpSuppliesCompact;
+        int baseW = compact ? 116 : 152, baseH = 24;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawHudCard(context, 0, 0, baseW, baseH, 9);
+        drawHudCard(context, 0, 0, baseW, baseH, 8);
 
-        Item[] icons = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
-        int[] counts = {totems, gapples, pearls, arrows};
+        Item[] icons = compact
+                ? new Item[]{Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL}
+                : new Item[]{Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
+        int[] counts = compact
+                ? new int[]{totems, gapples, pearls}
+                : new int[]{totems, gapples, pearls, arrows};
         int x = 6;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < icons.length; i++) {
             context.getMatrices().pushMatrix();
-            context.getMatrices().translate(x, 4);
+            context.getMatrices().translate(x, 5);
             context.getMatrices().scale(0.8f, 0.8f);
             context.drawItem(icons[i].getDefaultStack(), 0, 0);
             context.getMatrices().popMatrix();
@@ -1719,7 +1967,7 @@ public class HudRenderer {
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.OFFHAND_HUD, client);
         float scale = VisualConfig.offhandHud.getScale();
-        int baseW = 36, baseH = 22;
+        int baseW = 40, baseH = 24;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
@@ -1727,74 +1975,65 @@ public class HudRenderer {
         drawHudCard(context, 0, 0, baseW, baseH, 8);
         if (!off.isEmpty()) {
             context.getMatrices().pushMatrix();
-            context.getMatrices().translate(4, 3);
+            context.getMatrices().translate(5, 4);
             context.getMatrices().scale(0.9f, 0.9f);
             context.drawItem(off, 0, 0);
             context.getMatrices().popMatrix();
-            int total = countItem(client, off.getItem());
-            SmoothFontRenderer.drawCenteredY(context, String.valueOf(total), 21, 0, baseH, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
+            int count = VisualConfig.offhandShowTotal ? countItem(client, off.getItem()) : off.getCount();
+            SmoothFontRenderer.drawCenteredY(context, String.valueOf(count), 23, 0, baseH, TEXT_WHITE, SmoothFontRenderer.SIZE_SMALL);
         } else {
-            SmoothFontRenderer.drawCenteredY(context, "—", 14, 0, baseH, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
+            SmoothFontRenderer.drawCenteredY(context, "—", 16, 0, baseH, TEXT_MUTED, SmoothFontRenderer.SIZE_SMALL);
         }
         context.getMatrices().popMatrix();
     }
 
     private static void renderFallAlert(DrawContext context, MinecraftClient client) {
-        boolean warn = client.player.fallDistance > 4.5f && !client.player.isGliding();
+        float distThr = VisualConfig.alertFallDistPreset == 1 ? 6.0f : (VisualConfig.alertFallDistPreset == 2 ? 8.0f : 4.5f);
+        boolean warn = client.player.fallDistance > distThr && !client.player.isGliding();
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (!warn && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.FALL_ALERT, client);
         float scale = VisualConfig.fallAlert.getScale();
-        int baseW = 124, baseH = 18;
-        String msg = String.format("! ПАДЕНИЕ: %.0fm !", client.player.fallDistance);
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA7F1D1D);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFEF4444);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFCA5A5);
+        drawAlertCard(context, 124, 18, 0x7F1D1D, 0xEF4444, String.format("! ПАДЕНИЕ: %.0fm !", client.player.fallDistance), 0xFCA5A5);
         context.getMatrices().popMatrix();
     }
 
     private static void renderFireworkAlert(DrawContext context, MinecraftClient client) {
+        int fwMin = VisualConfig.alertFireworkMinPreset == 0 ? 2 : (VisualConfig.alertFireworkMinPreset == 2 ? 8 : 4);
         int fw = countItem(client, Items.FIREWORK_ROCKET);
-        boolean warn = client.player.isGliding() && fw < 4;
+        boolean warn = client.player.isGliding() && fw < fwMin;
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (!warn && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.FIREWORK_ALERT, client);
         float scale = VisualConfig.fireworkAlert.getScale();
-        int baseW = 124, baseH = 18;
-        String msg = "! Фейерверки: " + fw + " !";
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA78350F);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        drawAlertCard(context, 124, 18, 0x78350F, 0xF59E0B, "! Фейерверки: " + fw + " !", 0xFDE68A);
         context.getMatrices().popMatrix();
     }
 
     private static void renderHungerAlert(DrawContext context, MinecraftClient client) {
+        int minFood = VisualConfig.alertHungerMinPreset == 0 ? 4 : (VisualConfig.alertHungerMinPreset == 2 ? 8 : 6);
         int food = client.player.getHungerManager().getFoodLevel();
-        boolean warn = food <= 6;
+        boolean warn = food <= minFood;
         boolean inChat = client.currentScreen instanceof ChatScreen;
         if (!warn && !inChat) return;
 
         Bounds b = getModuleBounds(VisualConfig.ModuleId.HUNGER_ALERT, client);
         float scale = VisualConfig.hungerAlert.getScale();
-        int baseW = 124, baseH = 18;
-        String msg = "! Мало еды: " + food + "/20 !";
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
-        drawRoundedRect(context, 0, 0, baseW, baseH, 8, 0xAA78350F);
-        drawRoundedOutline(context, 0, 0, baseW, baseH, 8, 0xFFF59E0B);
-        drawHudTextCentered(context, msg, (baseW - hudWidthF(msg)) * 0.5f, 0, baseH, 0xFFFDE68A);
+        drawAlertCard(context, 124, 18, 0x78350F, 0xF59E0B, "! Мало еды: " + food + "/20 !", 0xFDE68A);
         context.getMatrices().popMatrix();
     }
 
@@ -1803,7 +2042,7 @@ public class HudRenderer {
     private static void renderMousestrokes(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.MOUSESTROKES, client);
         float scale = VisualConfig.mousestrokes.getScale();
-        int baseW = 52, baseH = 52;
+        int baseW = 54, baseH = 54;
         int accent = VisualConfig.getAccentColor() & 0x00FFFFFF;
 
         context.getMatrices().pushMatrix();
@@ -1811,21 +2050,34 @@ public class HudRenderer {
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
 
-        // Crosshair axes
         context.fill(8, 24, baseW - 8, 25, 0x1EFFFFFF);
-        context.fill(26, 7, 27, baseH - 11, 0x1EFFFFFF);
+        context.fill(27, 7, 28, baseH - 11, 0x1EFFFFFF);
 
-        // Smooth mouse velocity dot
-        int cx = 26 + Math.round(VisualState.getMouseDotX() * 15.0f);
+        if (VisualConfig.mousestrokesTrail) {
+            int idx = 0;
+            var trail = VisualState.getMouseTrail();
+            int n = Math.max(1, trail.size());
+            for (float[] pt : trail) {
+                float f = (idx + 1) / (float) n;
+                int tx = 27 + Math.round(pt[0] * 15.0f);
+                int ty = 24 + Math.round(pt[1] * 14.0f);
+                int a = Math.round(90 * f);
+                drawRoundedRect(context, tx - 1, ty - 1, 2, 2, 1, (a << 24) | accent);
+                idx++;
+            }
+        }
+
+        int cx = 27 + Math.round(VisualState.getMouseDotX() * 15.0f);
         int cy = 24 + Math.round(VisualState.getMouseDotY() * 14.0f);
         drawRoundedRect(context, cx - 4, cy - 4, 8, 8, 4, (0x45 << 24) | accent);
         drawRoundedRect(context, cx - 2, cy - 2, 4, 4, 2, 0xFF000000 | accent);
 
-        // LMB / RMB mini bars at bottom
-        boolean lmb = client.options.attackKey.isPressed();
-        boolean rmb = client.options.useKey.isPressed();
-        drawRoundedRect(context, 6, 44, 18, 4, 2, lmb ? (0xDD << 24) | accent : 0x26FFFFFF);
-        drawRoundedRect(context, 28, 44, 18, 4, 2, rmb ? (0xDD << 24) | accent : 0x26FFFFFF);
+        if (VisualConfig.mousestrokesClicks) {
+            boolean lmb = client.options.attackKey.isPressed();
+            boolean rmb = client.options.useKey.isPressed();
+            drawRoundedRect(context, 6, 45, 19, 4, 2, lmb ? (0xDD << 24) | accent : 0x26FFFFFF);
+            drawRoundedRect(context, 29, 45, 19, 4, 2, rmb ? (0xDD << 24) | accent : 0x26FFFFFF);
+        }
 
         context.getMatrices().popMatrix();
     }
@@ -1833,35 +2085,44 @@ public class HudRenderer {
     private static String formatSaturationText(MinecraftClient client) {
         int food = client.player.getHungerManager().getFoodLevel();
         float sat = client.player.getHungerManager().getSaturationLevel();
-        FoodComponent fc = client.player.getMainHandStack().get(DataComponentTypes.FOOD);
-        if (fc == null) fc = client.player.getOffHandStack().get(DataComponentTypes.FOOD);
+        FoodComponent fc = VisualConfig.saturationFoodPreview ? client.player.getMainHandStack().get(DataComponentTypes.FOOD) : null;
+        if (fc == null && VisualConfig.saturationFoodPreview) fc = client.player.getOffHandStack().get(DataComponentTypes.FOOD);
         if (fc != null) {
-            return String.format("Еда: %d | Сат: %.1f (+%d/+%.1f)", food, sat, fc.nutrition(), fc.saturation());
+            return VisualConfig.saturationCompact
+                    ? String.format("%d | %.1f (+%d)", food, sat, fc.nutrition())
+                    : String.format("Еда: %d | Сат: %.1f (+%d/+%.1f)", food, sat, fc.nutrition(), fc.saturation());
         }
-        return String.format("Еда: %d/20 | Сат: %.1f", food, sat);
+        return VisualConfig.saturationCompact ? String.format("%d/20 | %.1f", food, sat) : String.format("Еда: %d/20 | Сат: %.1f", food, sat);
     }
 
     private static void renderSaturationHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.SATURATION_HUD, client);
         float scale = VisualConfig.saturationHud.getScale();
         String txt = formatSaturationText(client);
-        int baseW = hudWidth(txt) + 16;
-        int baseH = 18;
-        boolean previewFood = client.player.getMainHandStack().contains(DataComponentTypes.FOOD)
-                || client.player.getOffHandStack().contains(DataComponentTypes.FOOD);
+        int baseW = 10 + hudWidth(txt) + 14;
+        int baseH = VisualConfig.saturationShowBar ? 23 : 18;
+        boolean previewFood = VisualConfig.saturationFoodPreview && (client.player.getMainHandStack().contains(DataComponentTypes.FOOD)
+                || client.player.getOffHandStack().contains(DataComponentTypes.FOOD));
+        float satFrac = Math.max(0f, Math.min(1f, client.player.getHungerManager().getSaturationLevel() / 20.0f));
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudTextCentered(context, txt, 8, 0, baseH, previewFood ? 0xFFFDE68A : TEXT_WHITE);
+        drawPulsePillAccent(context, VisualConfig.saturationShowBar ? 17 : baseH, 0xFFF59E0B);
+        drawHudTextCentered(context, txt, 10, 0, VisualConfig.saturationShowBar ? 17 : baseH, previewFood ? 0xFFFDE68A : TEXT_WHITE);
+        if (VisualConfig.saturationShowBar) {
+            drawRoundedRect(context, 7, 17, baseW - 14, 2, 1, 0x26FFFFFF);
+            int bw = Math.max(2, Math.round((baseW - 14) * satFrac));
+            SmoothUiRenderer.drawHorizontalGradient(context, 7, 17, bw, 2, 0xFFF59E0B, 0xFFFDE047);
+        }
         context.getMatrices().popMatrix();
     }
 
-    private static String formatArmorProtectionText(MinecraftClient client) {
+    private static double computeTotalProtectionRatio(MinecraftClient client, int[] epfOut) {
         double armor = client.player.getAttributeValue(EntityAttributes.ARMOR);
         double toughness = client.player.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
-        float refDmg = 8.0f;
+        float refDmg = VisualConfig.armorProtRefDmgPreset == 1 ? 12.0f : (VisualConfig.armorProtRefDmgPreset == 2 ? 20.0f : 8.0f);
         double effArmor = Math.max(armor / 5.0, armor - refDmg / (2.0 + toughness / 4.0));
         double armorRed = Math.min(20.0, Math.max(0.0, effArmor)) / 25.0;
 
@@ -1877,32 +2138,52 @@ public class HudRenderer {
             }
         }
         epf = Math.min(20, epf);
+        if (epfOut != null && epfOut.length > 0) epfOut[0] = epf;
         double protRed = epf / 25.0;
-        double totalRed = 1.0 - (1.0 - armorRed) * (1.0 - protRed);
-        int pct = (int) Math.round(totalRed * 100.0);
-        return "Защита: " + pct + "% (EPF " + epf + ")";
+        return 1.0 - (1.0 - armorRed) * (1.0 - protRed);
+    }
+
+    private static String formatArmorProtectionText(MinecraftClient client) {
+        int[] epfArr = new int[1];
+        int pct = (int) Math.round(computeTotalProtectionRatio(client, epfArr) * 100.0);
+        return VisualConfig.armorProtShowEpf ? ("Защита: " + pct + "% (EPF " + epfArr[0] + ")") : ("Защита: " + pct + "%");
     }
 
     private static void renderArmorProtection(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.ARMOR_PROTECTION, client);
         float scale = VisualConfig.armorProtection.getScale();
+        double red = computeTotalProtectionRatio(client, null);
         String txt = formatArmorProtectionText(client);
-        int baseW = hudWidth(txt) + 16;
-        int baseH = 18;
+        int baseW = 10 + hudWidth(txt) + 14;
+        int baseH = VisualConfig.armorProtShowBar ? 23 : 18;
         int col = client.player.getAttributeValue(EntityAttributes.ARMOR) >= 16.0 ? 0xFF67E8F9 : TEXT_WHITE;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudTextCentered(context, txt, 8, 0, baseH, col);
+        drawPulsePillAccent(context, VisualConfig.armorProtShowBar ? 17 : baseH, 0xFF38BDF8);
+        drawHudTextCentered(context, txt, 10, 0, VisualConfig.armorProtShowBar ? 17 : baseH, col);
+        if (VisualConfig.armorProtShowBar) {
+            drawRoundedRect(context, 7, 17, baseW - 14, 2, 1, 0x26FFFFFF);
+            int bw = Math.max(2, Math.round((baseW - 14) * (float) Math.max(0.0, Math.min(1.0, red))));
+            SmoothUiRenderer.drawHorizontalGradient(context, 7, 17, bw, 2, 0xFF38BDF8, 0xFFA5F3FC);
+        }
         context.getMatrices().popMatrix();
+    }
+
+    private static String formatStopwatchString() {
+        String s = VisualState.getStopwatchFormatted();
+        if (!VisualConfig.stopwatchShowTenths && s.length() > 5) {
+            return s.substring(0, 5);
+        }
+        return s;
     }
 
     private static void renderStopwatchHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.STOPWATCH_HUD, client);
         float scale = VisualConfig.stopwatchHud.getScale();
-        String txt = "Секундомер: " + VisualState.getStopwatchFormatted();
+        String txt = "Таймер: " + formatStopwatchString();
         int baseW = 15 + hudWidth(txt) + 10;
         int baseH = 18;
         int dotCol = VisualState.isStopwatchRunning() ? TEXT_GREEN : (0xFF000000 | (VisualConfig.getAccentColor() & 0x00FFFFFF));
@@ -1919,33 +2200,91 @@ public class HudRenderer {
     private static String getActivePackName(MinecraftClient client) {
         List<ResourcePackProfile> packs = new ArrayList<>(client.getResourcePackManager().getEnabledProfiles());
         String chosen = null;
+        int customCount = 0;
         for (int i = packs.size() - 1; i >= 0; i--) {
             ResourcePackProfile p = packs.get(i);
             String id = p.getId();
             if ("vanilla".equals(id) || "fabric".equals(id) || "programmer_art".equals(id) || "high_contrast".equals(id)) {
                 continue;
             }
-            chosen = p.getDisplayName().getString().replaceAll("§.", "");
-            break;
+            customCount++;
+            if (chosen == null) chosen = p.getDisplayName().getString().replaceAll("§.", "");
         }
-        if (chosen == null || chosen.isBlank()) chosen = "Default";
-        if (chosen.length() > 22) chosen = chosen.substring(0, 20) + "..";
-        return "Пак: " + chosen;
+        if (chosen == null || chosen.isBlank()) {
+            chosen = VisualConfig.resourcePackShowDef ? "Default" : "Vanilla";
+        }
+        if (chosen.length() > 20) chosen = chosen.substring(0, 18) + "..";
+        return (VisualConfig.resourcePackShowCount && customCount > 1)
+                ? ("Пак: " + chosen + " (+" + (customCount - 1) + ")")
+                : ("Пак: " + chosen);
     }
 
     private static void renderResourcePackHud(DrawContext context, MinecraftClient client) {
         Bounds b = getModuleBounds(VisualConfig.ModuleId.RESOURCE_PACK_HUD, client);
         float scale = VisualConfig.resourcePackHud.getScale();
         String txt = getActivePackName(client);
-        int baseW = hudWidth(txt) + 16;
+        int baseW = 10 + hudWidth(txt) + 14;
         int baseH = 18;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(b.x, b.y);
         context.getMatrices().scale(scale, scale);
         drawHudCard(context, 0, 0, baseW, baseH, 8);
-        drawHudTextCentered(context, txt, 8, 0, baseH, TEXT_WHITE);
+        drawPulsePillAccent(context, baseH, VisualConfig.getAccentColor());
+        drawHudTextCentered(context, txt, 10, 0, baseH, TEXT_WHITE);
         context.getMatrices().popMatrix();
+    }
+
+    // ─── Screen Border Pulse & Smooth Animated Hotbar Selector ──────────
+
+    private static void renderScreenBorderPulse(DrawContext context, MinecraftClient client) {
+        float hp = client.player.getHealth();
+        int hurt = client.player.hurtTime;
+        boolean trigger = switch (VisualConfig.screenBorderPulseMode) {
+            case 0 -> hp <= 8.0f;
+            case 2 -> true;
+            default -> hp <= 8.0f || hurt > 0;
+        };
+        if (!trigger) return;
+
+        float wave = 0.45f + 0.55f * (float) ((Math.sin(System.currentTimeMillis() * 0.008) + 1.0) * 0.5);
+        float strength = hurt > 0 ? Math.min(1f, 0.4f + hurt / 10.0f) : wave * 0.65f;
+        int alpha = Math.round(85 * strength);
+        if (alpha <= 2) return;
+
+        int rgb = VisualConfig.getExtraColorRgb(VisualConfig.screenBorderColorIndex, 0f) & 0x00FFFFFF;
+        int colEdge = (alpha << 24) | rgb;
+        int colZero = rgb; // alpha 0
+        int sw = context.getScaledWindowWidth();
+        int sh = context.getScaledWindowHeight();
+        int band = 18;
+
+        context.fillGradient(0, 0, sw, band, colEdge, colZero);
+        context.fillGradient(0, sh - band, sw, sh, colZero, colEdge);
+        for (int i = 0; i < 6; i++) {
+            float f = 1f - (i / 6.0f);
+            int sa = Math.round(alpha * f * f);
+            int sCol = (sa << 24) | rgb;
+            context.fill(i * 3, band / 2, i * 3 + 3, sh - band / 2, sCol);
+            context.fill(sw - (i + 1) * 3, band / 2, sw - i * 3, sh - band / 2, sCol);
+        }
+    }
+
+    public static void renderAnimatedHotbarHighlight(DrawContext context, MinecraftClient client) {
+        if (client.player == null) return;
+        int sw = context.getScaledWindowWidth();
+        int sh = context.getScaledWindowHeight();
+        float smoothSlot = VisualState.updateAndGetHotbarSlot(client.player.getInventory().getSelectedSlot());
+        int barX = sw / 2 - 91 + Math.round(smoothSlot * 20.0f);
+        int barY = sh - 22;
+        int accent = VisualConfig.getAccentColor();
+        int rgb = accent & 0x00FFFFFF;
+
+        if (VisualConfig.hotbarAnimGlow) {
+            drawRoundedRect(context, barX + 1, barY + 1, 20, 20, 3, (0x24 << 24) | rgb);
+        }
+        SmoothUiRenderer.drawRoundedOutline(context, barX + 1, barY + 1, 20, 20, 3, (0xCC << 24) | rgb);
+        SmoothUiRenderer.drawHorizontalGradient(context, barX + 4, sh - 3, 14, 2, accent, SmoothUiRenderer.lerpArgb(accent, 0xFFFFFFFF, 0.35f));
     }
 
     private static int countItem(MinecraftClient client, Item item) {

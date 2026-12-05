@@ -58,12 +58,36 @@ public abstract class ChatHudMixin {
                 String self = mc.player.getName().getString();
                 String s = out.getString();
                 if (!self.isEmpty() && s.contains(self)) {
-                    out = Text.literal(s.replace(self, "KryticUser"));
+                    String alias = me.kryticworld.visuals.VisualState.maskName(self, mc);
+                    out = Text.literal(s.replace(self, alias));
                 }
             }
         }
-        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_HEADS) && out.getString().contains("<")) {
-            out = Text.literal("▪ ").formatted(Formatting.AQUA).append(out);
+        String checkRaw = out.getString();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_HEADS) && checkRaw.contains("<")) {
+            String sym = switch (VisualConfig.chatHeadsStylePreset) {
+                case 1 -> "● ";
+                case 2 -> "★ ";
+                default -> "▪ ";
+            };
+            int rgb;
+            if (VisualConfig.chatHeadsColorMode == 1) {
+                rgb = VisualConfig.getAccentColor() & 0x00FFFFFF;
+            } else if (VisualConfig.chatHeadsColorMode == 2) {
+                rgb = 0x38BDF8;
+            } else {
+                int sIdx = checkRaw.indexOf('<');
+                int eIdx = checkRaw.indexOf('>', sIdx);
+                String sender = (eIdx > sIdx + 1) ? checkRaw.substring(sIdx + 1, eIdx) : checkRaw;
+                rgb = java.awt.Color.HSBtoRGB((Math.abs(sender.hashCode()) % 360) / 360.0f, 0.72f, 0.96f) & 0x00FFFFFF;
+            }
+            out = Text.literal(sym).withColor(rgb).append(out);
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_TIMESTAMPS) && !checkRaw.isBlank()) {
+            String pat = VisualConfig.chatTimestampFormat == 1 ? "HH:mm:ss" : "HH:mm";
+            String ts = "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern(pat)) + "] ";
+            int tsCol = VisualConfig.getExtraColorRgb(VisualConfig.chatTimestampColorIndex, 0f) & 0x00FFFFFF;
+            out = Text.literal(ts).withColor(tsCol).append(out);
         }
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_TWEAKS) || !VisualConfig.chatCompactDupes) {
             krytic$lastRaw = null;

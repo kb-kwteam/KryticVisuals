@@ -121,16 +121,23 @@ public abstract class HeadFeatureRendererMixin<S extends LivingEntityRenderState
                     vc.vertex(entry, x1, 0.0f, z1).color(226, 232, 240, 235).texture(0.5f, 0.5f)
                             .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, 0f, 1f);
 
-                    // Red Santa cone
+                    // Colored Santa cone (classic red / sky blue / purple / accent)
+                    int sRgb = switch (VisualConfig.santaHatColorPreset) {
+                        case 1 -> 0x38BDF8;
+                        case 2 -> 0xA855F7;
+                        case 3 -> VisualConfig.getAccentColor();
+                        default -> 0xDC2626;
+                    };
+                    int sr = (sRgb >> 16) & 0xFF, sg = (sRgb >> 8) & 0xFF, sb = sRgb & 0xFF;
                     float cx1 = x1 * 0.85f, cz1 = z1 * 0.85f;
                     float cx2 = x2 * 0.85f, cz2 = z2 * 0.85f;
-                    vc.vertex(entry, 0f, tipY, tipZ).color(220, 38, 38, 240).texture(0.5f, 0.5f)
+                    vc.vertex(entry, 0f, tipY, tipZ).color(sr, sg, sb, 240).texture(0.5f, 0.5f)
                             .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, -1f, 0f);
-                    vc.vertex(entry, 0f, tipY, tipZ).color(220, 38, 38, 240).texture(0.5f, 0.5f)
+                    vc.vertex(entry, 0f, tipY, tipZ).color(sr, sg, sb, 240).texture(0.5f, 0.5f)
                             .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, -1f, 0f);
-                    vc.vertex(entry, cx2, brimH, cz2).color(185, 28, 28, 240).texture(0.5f, 0.5f)
+                    vc.vertex(entry, cx2, brimH, cz2).color((sr * 4) / 5, (sg * 4) / 5, (sb * 4) / 5, 240).texture(0.5f, 0.5f)
                             .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, -1f, 0f);
-                    vc.vertex(entry, cx1, brimH, cz1).color(185, 28, 28, 240).texture(0.5f, 0.5f)
+                    vc.vertex(entry, cx1, brimH, cz1).color((sr * 4) / 5, (sg * 4) / 5, (sb * 4) / 5, 240).texture(0.5f, 0.5f)
                             .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, -1f, 0f);
                 }
 

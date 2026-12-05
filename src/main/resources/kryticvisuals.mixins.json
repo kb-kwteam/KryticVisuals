@@ -8,6 +8,7 @@
     "BossBarHudMixin",
     "CameraMixin",
     "ChatHudMixin",
+    "ClientPlayerEntityMixin",
     "ClientPlayerInteractionManagerMixin",
     "ClientPlayNetworkHandlerMixin",
     "ClientWorldPropertiesMixin",

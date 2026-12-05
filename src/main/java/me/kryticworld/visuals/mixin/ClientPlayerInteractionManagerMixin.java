@@ -63,12 +63,18 @@ public class ClientPlayerInteractionManagerMixin {
     @Inject(method = "interactBlock", at = @At("RETURN"))
     private void krytic$onInteractBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult,
                                         CallbackInfoReturnable<ActionResult> cir) {
+        if (player == null || hitResult == null) return;
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.SIGN_COPY)
+                && hand == Hand.MAIN_HAND
+                && player.isSneaking()
+                && client.world != null
+                && client.world.getBlockEntity(hitResult.getBlockPos()) instanceof net.minecraft.block.entity.SignBlockEntity sign) {
+            VisualState.copySignText(sign, hitResult.getBlockPos(), client);
+        }
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.BLOCK_PLACE_ANIM)
                 && cir.getReturnValue() != null
                 && cir.getReturnValue().isAccepted()
-                && player != null
-                && player.getStackInHand(hand).getItem() instanceof BlockItem
-                && hitResult != null) {
+                && player.getStackInHand(hand).getItem() instanceof BlockItem) {
             VisualState.onBlockPlaced(hitResult.getBlockPos().offset(hitResult.getSide()));
         }
     }

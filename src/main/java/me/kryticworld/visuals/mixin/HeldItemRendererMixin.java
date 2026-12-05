@@ -43,8 +43,10 @@ public class HeldItemRendererMixin {
         }
 
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.LOW_SHIELD) && item.isOf(Items.SHIELD)) {
-            matrices.translate(0.0f, -0.18f, 0.0f);
-            matrices.scale(0.76f, 0.76f, 0.76f);
+            float yOff = VisualConfig.lowShieldOffsetPreset == 0 ? -0.10f : (VisualConfig.lowShieldOffsetPreset == 2 ? -0.28f : -0.18f);
+            float sc = VisualConfig.lowShieldOffsetPreset == 2 ? 0.68f : 0.78f;
+            matrices.translate(0.0f, yOff, 0.0f);
+            matrices.scale(sc, sc, sc);
         }
 
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.SWING_ANIM) && hand == Hand.MAIN_HAND) {

@@ -20,15 +20,24 @@ public class ParticleManagerMixin {
     private void krytic$limitParticles(ParticleEffect parameters, double x, double y, double z,
                                        double velocityX, double velocityY, double velocityZ,
                                        CallbackInfoReturnable<Particle> cir) {
-        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.PARTICLE_LIMITER) || parameters == null) return;
+        if (parameters == null) return;
         var type = parameters.getType();
-        if (type == ParticleTypes.EXPLOSION
-                || type == ParticleTypes.EXPLOSION_EMITTER
-                || type == ParticleTypes.LARGE_SMOKE
-                || type == ParticleTypes.CAMPFIRE_COSY_SMOKE
-                || type == ParticleTypes.CAMPFIRE_SIGNAL_SMOKE
-                || type == ParticleTypes.SMOKE) {
-            cir.setReturnValue(null);
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.PARTICLE_LIMITER)) {
+            boolean exp = VisualConfig.particleLimiterExplosions
+                    && (type == ParticleTypes.EXPLOSION || type == ParticleTypes.EXPLOSION_EMITTER);
+            boolean smoke = type == ParticleTypes.LARGE_SMOKE || type == ParticleTypes.CAMPFIRE_COSY_SMOKE
+                    || type == ParticleTypes.CAMPFIRE_SIGNAL_SMOKE || type == ParticleTypes.SMOKE;
+            if (exp || smoke) {
+                cir.setReturnValue(null);
+                return;
+            }
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.FPS_BOOST)) {
+            if (type == ParticleTypes.RAIN || type == ParticleTypes.ASH || type == ParticleTypes.WHITE_ASH || type == ParticleTypes.MYCELIUM) {
+                if (VisualConfig.fpsBoostModePreset == 1 || (Math.random() < 0.65)) {
+                    cir.setReturnValue(null);
+                }
+            }
         }
     }
 }

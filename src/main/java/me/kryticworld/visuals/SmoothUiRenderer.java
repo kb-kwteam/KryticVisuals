@@ -132,6 +132,60 @@ public class SmoothUiRenderer {
         context.getMatrices().popMatrix();
     }
 
+    // ─── Pulse Visuals Glassmorphism & Gradients ────────────────────────
+
+    public static int lerpArgb(int c0, int c1, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int a0 = (c0 >>> 24) & 0xFF, r0 = (c0 >> 16) & 0xFF, g0 = (c0 >> 8) & 0xFF, b0 = c0 & 0xFF;
+        int a1 = (c1 >>> 24) & 0xFF, r1 = (c1 >> 16) & 0xFF, g1 = (c1 >> 8) & 0xFF, b1 = c1 & 0xFF;
+        return (Math.round(a0 + (a1 - a0) * t) << 24)
+                | (Math.round(r0 + (r1 - r0) * t) << 16)
+                | (Math.round(g0 + (g1 - g0) * t) << 8)
+                | Math.round(b0 + (b1 - b0) * t);
+    }
+
+    public static void drawHorizontalGradient(DrawContext context, int x, int y, int w, int h, int colLeft, int colRight) {
+        if (w <= 0 || h <= 0) return;
+        int steps = Math.min(w, 20);
+        for (int i = 0; i < steps; i++) {
+            int sx = x + (i * w) / steps;
+            int ex = x + ((i + 1) * w) / steps;
+            if (ex <= sx) continue;
+            float t = steps <= 1 ? 0f : i / (float) (steps - 1);
+            context.fill(sx, y, ex, y + h, lerpArgb(colLeft, colRight, t));
+        }
+    }
+
+    public static void drawPulseGlassCard(DrawContext context, int x, int y, int w, int h, int r, int baseAlpha, int accentRgb, int style) {
+        accentRgb &= 0x00FFFFFF;
+        if (style == 3) { // Прозрачн
+            drawRoundedRect(context, x, y, w, h, r, (Math.min(0x36, baseAlpha) << 24) | 0x0A0D16);
+            drawRoundedOutline(context, x, y, w, h, r, 0x24FFFFFF);
+            return;
+        }
+        if (baseAlpha > 8) {
+            drawRoundedRect(context, x - 1, y + 1, w + 2, h + 1, r + 1, Math.min(0x2E, baseAlpha / 3) << 24);
+        }
+        int bodyAlpha = style == 0 ? Math.max(0x40, Math.min(0xCC, baseAlpha + 12)) : baseAlpha;
+        drawRoundedRect(context, x, y, w, h, r, (bodyAlpha << 24) | 0x090C14);
+
+        // Frosted inner glass sheen (top specular reflection)
+        if (bodyAlpha > 10 && w > 6 && h > 6) {
+            int pad = Math.max(2, r / 2);
+            context.fillGradient(x + pad, y + 1, x + w - pad, y + Math.max(4, h / 2), 0x16FFFFFF, 0x00FFFFFF);
+        }
+
+        if (style == 1) { // Неон
+            drawRoundedOutline(context, x - 1, y - 1, w + 2, h + 2, r + 1, (0x24 << 24) | accentRgb);
+            drawRoundedOutline(context, x, y, w, h, r, (0xB0 << 24) | accentRgb);
+        } else if (style == 2) { // Стекло (классическое)
+            drawRoundedOutline(context, x, y, w, h, r, 0x2CFFFFFF);
+        } else { // 0: Pulse Visuals (1px матовая рамка + мягкий акцентный кант)
+            drawRoundedOutline(context, x, y, w, h, r, 0x2CFFFFFF);
+            drawRoundedOutline(context, x, y, w, h, r, (0x44 << 24) | accentRgb);
+        }
+    }
+
     // ─── Crisp Vector Icons (rendered with Java2D AA) ───────────────────
 
     public static void drawSearchIcon(DrawContext context, int x, int y, int guiSize, int color) {

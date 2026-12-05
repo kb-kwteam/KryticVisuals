@@ -144,15 +144,7 @@ public class VisualState {
         }
         wasDead = dead;
 
-        // Auto Sprint (legit forward sprint)
-        if (VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_SPRINT)
-                && client.currentScreen == null
-                && client.options.forwardKey.isPressed()
-                && !client.player.isSneaking()
-                && !client.player.isUsingItem()
-                && !client.player.horizontalCollision) {
-            client.player.setSprinting(true);
-        }
+        // Auto Sprint handled below with water config check
 
         // Trails recording
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.TRAILS)) {
@@ -189,8 +181,20 @@ public class VisualState {
         }
 
         double dx = client.player.getX() - client.player.lastX;
+        double dy = client.player.getY() - client.player.lastY;
         double dz = client.player.getZ() - client.player.lastZ;
-        currentBps = Math.sqrt(dx * dx + dz * dz) * 20.0;
+        currentBps = (VisualConfig.speedIncludeY ? Math.sqrt(dx * dx + dy * dy + dz * dz) : Math.sqrt(dx * dx + dz * dz)) * 20.0;
+
+        // Auto Sprint (legit forward sprint)
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_SPRINT)
+                && client.currentScreen == null
+                && client.options.forwardKey.isPressed()
+                && !client.player.isSneaking()
+                && !client.player.isUsingItem()
+                && !client.player.horizontalCollision
+                && (VisualConfig.autoSprintInWater || !client.player.isSubmergedInWater())) {
+            client.player.setSprinting(true);
+        }
 
         // Toggle Sneak
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.TOGGLE_SNEAK) && client.currentScreen == null) {
@@ -207,13 +211,20 @@ public class VisualState {
 
         // Ambient Particles (Snowflakes / Sparks)
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.AMBIENT_PARTS)) {
-            var pType = (nowMs / 100) % 2 == 0
-                    ? net.minecraft.particle.ParticleTypes.SNOWFLAKE
-                    : net.minecraft.particle.ParticleTypes.END_ROD;
-            double px = client.player.getX() + (Math.random() - 0.5) * 14.0;
-            double py = client.player.getY() + 1.5 + Math.random() * 5.0;
-            double pz = client.player.getZ() + (Math.random() - 0.5) * 14.0;
-            client.world.addParticleClient(pType, px, py, pz, 0.0, -0.03, 0.0);
+            int count = VisualConfig.ambientPartsDensity == 0 ? 1 : (VisualConfig.ambientPartsDensity == 2 ? 3 : 2);
+            for (int k = 0; k < count; k++) {
+                var pType = switch (VisualConfig.ambientPartsType) {
+                    case 1 -> net.minecraft.particle.ParticleTypes.SNOWFLAKE;
+                    case 2 -> net.minecraft.particle.ParticleTypes.END_ROD;
+                    default -> ((nowMs / 100 + k) % 2 == 0)
+                            ? net.minecraft.particle.ParticleTypes.SNOWFLAKE
+                            : net.minecraft.particle.ParticleTypes.END_ROD;
+                };
+                double px = client.player.getX() + (Math.random() - 0.5) * 14.0;
+                double py = client.player.getY() + 1.5 + Math.random() * 5.0;
+                double pz = client.player.getZ() + (Math.random() - 0.5) * 14.0;
+                client.world.addParticleClient(pType, px, py, pz, 0.0, -0.03, 0.0);
+            }
         }
 
         // Damage Popups & Kill Effect tracking
@@ -328,7 +339,19 @@ public class VisualState {
     public static void showToast(String msg) {
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.TOASTS)) return;
         toastMessage = msg;
-        toastExpireMs = System.currentTimeMillis() + 2600L;
+        long dur = switch (VisualConfig.toastsDurationPreset) {
+            case 0 -> 2200L;
+            case 2 -> 5500L;
+            default -> 3600L;
+        };
+        toastExpireMs = System.currentTimeMillis() + dur;
+        if (VisualConfig.toastsPlaySound) {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null && mc.getSoundManager() != null) {
+                mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
+                        net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value(), 1.6f, 0.25f));
+            }
+        }
     }
 
     public static String getActiveToast() {
@@ -371,7 +394,8 @@ public class VisualState {
 
     public static void updateFreelook(double cursorDeltaX, double cursorDeltaY) {
         freelookYaw += (float) (cursorDeltaX * 0.15);
-        freelookPitch = Math.max(-90.0f, Math.min(90.0f, freelookPitch + (float) (cursorDeltaY * 0.15)));
+        double dy = VisualConfig.freelookInvertY ? -cursorDeltaY : cursorDeltaY;
+        freelookPitch = Math.max(-90.0f, Math.min(90.0f, freelookPitch + (float) (dy * 0.15)));
     }
 
     public static float getFreelookYaw() {
@@ -483,6 +507,10 @@ public class VisualState {
     public static int getSessionDeaths() { return sessionDeaths; }
     public static double getCurrentBps() { return currentBps; }
     public static boolean isSneakToggled() { return sneakToggled; }
+    public static void toggleSneakManual() {
+        sneakToggled = !sneakToggled;
+        showToast("Toggle Sneak: " + (sneakToggled ? "Вкл" : "Выкл"));
+    }
 
     public static int[] getPingSamplesOrdered() {
         int[] out = new int[pingHistory.length];
@@ -492,6 +520,15 @@ public class VisualState {
         return out;
     }
 
+    public static void resetSessionStats() {
+        sessionHits = 0;
+        sessionKills = 0;
+        sessionDeaths = 0;
+        comboCount = 0;
+        sessionStartMs = System.currentTimeMillis();
+        showToast("Статистика сессии сброшена");
+    }
+
     public static void checkAutoGg(String rawChat) {
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_GG) || rawChat == null) return;
         long now = System.currentTimeMillis();
@@ -499,9 +536,14 @@ public class VisualState {
         String low = rawChat.toLowerCase();
         if (low.contains("победа!") || low.contains("вы выиграли") || low.contains("victory!") || low.contains("1st place") || low.contains("game over")) {
             lastAutoGgMs = now;
+            String phrase = switch (VisualConfig.autoGgPhrasePreset) {
+                case 1 -> "gg wp!";
+                case 2 -> "удачи в следующей!";
+                default -> "gg";
+            };
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null && mc.getNetworkHandler() != null) {
-                mc.getNetworkHandler().sendChatMessage("gg");
+                mc.getNetworkHandler().sendChatMessage(phrase);
             }
         }
     }
@@ -729,8 +771,13 @@ public class VisualState {
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.UI_SOUNDS)) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.getSoundManager() != null) {
+            float vol = switch (VisualConfig.uiSoundsVolumePreset) {
+                case 0 -> 0.18f;
+                case 2 -> 0.58f;
+                default -> 0.35f;
+            };
             mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
-                    net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.35f));
+                    net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, vol));
         }
     }
 
@@ -768,9 +815,20 @@ public class VisualState {
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.STREAMER_MODE) || raw == null) return raw;
         if (client != null && client.player != null) {
             String self = client.player.getName().getString();
-            if (raw.equals(self)) return "KryticUser";
+            if (raw.equals(self)) {
+                return switch (VisualConfig.streamerAliasPreset) {
+                    case 1 -> "Player_***";
+                    case 2 -> "Аноним";
+                    default -> "KryticUser";
+                };
+            }
         }
         return "Игрок";
+    }
+
+    public static void clearTotemTracker() {
+        totemPopCounts.clear();
+        showToast("Счётчик тотемов очищен");
     }
 
     public static net.minecraft.client.network.ServerInfo getLastServerInfo() {
@@ -788,7 +846,7 @@ public class VisualState {
         int pops = totemPopCounts.merge(entity.getId(), 1, Integer::sum);
         MinecraftClient mc = MinecraftClient.getInstance();
         String name = maskName(entity.getName().getString(), mc);
-        showToast(name + " тотем! [x" + pops + "]");
+        if (VisualConfig.totemTrackerToast) showToast(name + " тотем! [x" + pops + "]");
         addCombatLog("Тотем: " + name + " [x" + pops + "]");
     }
 
@@ -887,8 +945,14 @@ public class VisualState {
     public static void sendCoordsToChat() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.player != null && mc.player.networkHandler != null) {
-            String msg = String.format("Мои координаты: X:%d Y:%d Z:%d",
-                    mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
+            String msg;
+            if (VisualConfig.chatCoordsFormatPreset == 1 && mc.world != null) {
+                String dim = mc.world.getRegistryKey().getValue().getPath();
+                msg = String.format("Координаты [%s]: X:%d Y:%d Z:%d", dim, mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
+            } else {
+                msg = String.format("Мои координаты: X:%d Y:%d Z:%d",
+                        mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
+            }
             mc.player.networkHandler.sendChatMessage(msg);
             showToast("Координаты отправлены!");
         }
@@ -930,19 +994,29 @@ public class VisualState {
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_MENTION) && mc != null && mc.player != null) {
             String nick = mc.player.getName().getString();
             if (!nick.isEmpty() && raw.toLowerCase().contains(nick.toLowerCase()) && !raw.startsWith("<" + nick + ">")) {
-                mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 0.7f, 1.4f);
+                var snd = switch (VisualConfig.chatMentionSoundPreset) {
+                    case 1 -> net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value();
+                    case 2 -> net.minecraft.sound.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+                    default -> net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value();
+                };
+                mc.player.playSound(snd, 0.7f, 1.4f);
                 showToast("Вас упомянули в чате!");
             }
         }
 
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_ANTISPAM)) {
+            long window = switch (VisualConfig.chatAntiSpamWindowPreset) {
+                case 0 -> 4000L;
+                case 2 -> 10000L;
+                default -> 6000L;
+            };
             String norm = raw.trim().replaceAll("\\s+", " ");
             Long prev = recentChatTimes.get(norm);
             recentChatTimes.put(norm, now);
             if (recentChatTimes.size() > 64) {
-                recentChatTimes.entrySet().removeIf(en -> now - en.getValue() > 8000L);
+                recentChatTimes.entrySet().removeIf(en -> now - en.getValue() > window + 2000L);
             }
-            if (prev != null && now - prev < 6000L) {
+            if (prev != null && now - prev < window) {
                 return false;
             }
         }
@@ -968,11 +1042,106 @@ public class VisualState {
     private static net.minecraft.util.math.BlockPos buildingCenter = null;
     private static final Map<String, Integer> potionMaxTicks = new HashMap<>();
 
+    private static final Deque<float[]> mouseTrail = new ArrayDeque<>();
+    private static long lastDropWarnMs = 0L;
+    private static int lastDropWarnHash = 0;
+    private static long lastDurWarnMs = 0L;
+    private static long lastTipsReminderMs = System.currentTimeMillis();
+    private static float smoothedHotbarSlot = -1f;
+    private static long lastHotbarAnimNanos = System.nanoTime();
+
     public static float getItemSwayX() { return itemSwayX; }
     public static float getItemSwayY() { return itemSwayY; }
     public static float getMouseDotX() { return mouseDotX; }
     public static float getMouseDotY() { return mouseDotY; }
+    public static Deque<float[]> getMouseTrail() { return mouseTrail; }
     public static float getCameraRollDeg() { return cameraRollDeg; }
+
+    public static void clearGraffitis() {
+        graffitis.clear();
+        showToast("Граффити очищены");
+    }
+
+    public static void triggerTipsReminderNow() {
+        lastTipsReminderMs = 0L;
+        showToast("Напоминание: проверь тотем, броню и зелья!");
+    }
+
+    public static float updateAndGetHotbarSlot(int targetSlot) {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, Math.max(0.001f, (now - lastHotbarAnimNanos) / 1_000_000_000.0f));
+        lastHotbarAnimNanos = now;
+        if (smoothedHotbarSlot < 0f || Math.abs(targetSlot - smoothedHotbarSlot) > 9f) {
+            smoothedHotbarSlot = targetSlot;
+            return smoothedHotbarSlot;
+        }
+        float speed = switch (VisualConfig.hotbarAnimSpeedPreset) {
+            case 0 -> 24.0f;
+            case 2 -> 9.0f;
+            default -> 15.0f;
+        };
+        smoothedHotbarSlot += (targetSlot - smoothedHotbarSlot) * Math.min(1.0f, dt * speed);
+        return smoothedHotbarSlot;
+    }
+
+    public static boolean allowDropSelectedItem(MinecraftClient client) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.DROP_CONFIRM) || client == null || client.player == null) {
+            return true;
+        }
+        var stack = client.player.getMainHandStack();
+        if (stack.isEmpty()) return true;
+        if (VisualConfig.dropConfirmRareOnly) {
+            String key = net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).getPath();
+            boolean valuable = stack.isDamageable()
+                    || stack.hasEnchantments()
+                    || stack.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)
+                    || stack.isOf(net.minecraft.item.Items.ENCHANTED_GOLDEN_APPLE)
+                    || stack.isOf(net.minecraft.item.Items.GOLDEN_APPLE)
+                    || stack.isOf(net.minecraft.item.Items.NETHER_STAR)
+                    || key.contains("diamond") || key.contains("netherite") || key.contains("shulker_box") || key.contains("elytra");
+            if (!valuable) return true;
+        }
+        long now = System.currentTimeMillis();
+        long win = switch (VisualConfig.dropConfirmWindowPreset) {
+            case 0 -> 1200L;
+            case 2 -> 2500L;
+            default -> 1800L;
+        };
+        int hash = java.util.Objects.hash(stack.getItem(), stack.getCount(), client.player.getInventory().getSelectedSlot());
+        if (hash == lastDropWarnHash && now - lastDropWarnMs <= win) {
+            lastDropWarnHash = 0;
+            lastDropWarnMs = 0L;
+            return true;
+        }
+        lastDropWarnHash = hash;
+        lastDropWarnMs = now;
+        showToast("Нажмите Q ещё раз: " + stack.getName().getString());
+        client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.5f, 0.8f);
+        return false;
+    }
+
+    public static void copySignText(net.minecraft.block.entity.SignBlockEntity sign, net.minecraft.util.math.BlockPos pos, MinecraftClient client) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.SIGN_COPY) || sign == null || client == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (Text line : sign.getFrontText().getMessages(false)) {
+            String t = line.getString().trim();
+            if (!t.isEmpty()) {
+                if (!sb.isEmpty()) sb.append(" | ");
+                sb.append(t);
+            }
+        }
+        if (VisualConfig.signCopyIncludeCoords && pos != null) {
+            if (!sb.isEmpty()) sb.append(" ");
+            sb.append(String.format("(%d, %d, %d)", pos.getX(), pos.getY(), pos.getZ()));
+        }
+        String res = sb.toString();
+        if (res.isBlank()) {
+            showToast("Табличка пуста");
+            return;
+        }
+        client.keyboard.setClipboard(res);
+        showToast("Скопировано: " + (res.length() > 26 ? res.substring(0, 24) + ".." : res));
+    }
 
     public static void recordPotionMax(String id, int ticks) {
         if (id == null || ticks <= 0) return;
@@ -1026,8 +1195,8 @@ public class VisualState {
             z = mc.player.getZ() + look.z * 2.5;
         }
         String label = VisualConfig.getGraffitiLabel();
-        int col = VisualConfig.getAccentColor();
-        graffitis.addLast(new GraffitiSpot(x, y, z, label, col, System.currentTimeMillis() + 15000L));
+        int col = VisualConfig.getExtraColorRgb(VisualConfig.graffitiColorIndex, 0f);
+        graffitis.addLast(new GraffitiSpot(x, y, z, label, col, System.currentTimeMillis() + 18000L));
         while (graffitis.size() > 8) graffitis.pollFirst();
         showToast("Граффити: " + label);
     }
@@ -1071,27 +1240,50 @@ public class VisualState {
         lastYaw = yaw;
         lastPitch = pitch;
 
-        float targetSwayX = Math.max(-0.08f, Math.min(0.08f, -dYaw * 0.0022f));
-        float targetSwayY = Math.max(-0.06f, Math.min(0.06f, -dPitch * 0.0022f));
-        itemSwayX += (targetSwayX - itemSwayX) * 0.25f;
-        itemSwayY += (targetSwayY - itemSwayY) * 0.25f;
+        float swayStr = switch (VisualConfig.itemSwayStrengthPreset) {
+            case 0 -> 0.55f;
+            case 2 -> 1.65f;
+            default -> 1.0f;
+        };
+        float swayLerp = switch (VisualConfig.itemSwaySmoothPreset) {
+            case 0 -> 0.42f;
+            case 2 -> 0.14f;
+            default -> 0.25f;
+        };
+        float targetSwayX = Math.max(-0.11f, Math.min(0.11f, -dYaw * 0.0022f * swayStr));
+        float targetSwayY = Math.max(-0.08f, Math.min(0.08f, -dPitch * 0.0022f * swayStr));
+        itemSwayX += (targetSwayX - itemSwayX) * swayLerp;
+        itemSwayY += (targetSwayY - itemSwayY) * swayLerp;
 
-        float targetDotX = Math.max(-1f, Math.min(1f, dYaw / 14.0f));
-        float targetDotY = Math.max(-1f, Math.min(1f, dPitch / 12.0f));
+        float msSens = switch (VisualConfig.mousestrokesSensPreset) {
+            case 0 -> 0.6f;
+            case 2 -> 1.6f;
+            default -> 1.0f;
+        };
+        float targetDotX = Math.max(-1f, Math.min(1f, (dYaw / 14.0f) * msSens));
+        float targetDotY = Math.max(-1f, Math.min(1f, (dPitch / 12.0f) * msSens));
         mouseDotX += (targetDotX - mouseDotX) * 0.35f;
         mouseDotY += (targetDotY - mouseDotY) * 0.35f;
+        mouseTrail.addLast(new float[]{mouseDotX, mouseDotY});
+        while (mouseTrail.size() > 7) mouseTrail.pollFirst();
 
         // 2. Camera Overhaul strafe roll
         float strafe = 0f;
         if (client.options.leftKey.isPressed()) strafe -= 1f;
         if (client.options.rightKey.isPressed()) strafe += 1f;
-        float targetRoll = strafe * 1.65f + Math.max(-1.2f, Math.min(1.2f, dYaw * 0.10f));
+        float rollMult = switch (VisualConfig.cameraRollStrengthPreset) {
+            case 0 -> 0.6f;
+            case 2 -> 1.55f;
+            default -> 1.0f;
+        };
+        float turnComp = VisualConfig.cameraRollOnTurn ? Math.max(-1.2f, Math.min(1.2f, dYaw * 0.10f)) : 0f;
+        float targetRoll = (strafe * 1.65f + turnComp) * rollMult;
         cameraRollDeg += (targetRoll - cameraRollDeg) * 0.22f;
 
         // 3. Falling Leaves & Landing Dust
         boolean onGround = client.player.isOnGround();
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.FALLING_LEAVES)) {
-            if (!prevEnvOnGround && onGround && prevEnvFallDist > 2.2f) {
+            if (VisualConfig.fallingLeavesDust && !prevEnvOnGround && onGround && prevEnvFallDist > 2.2f) {
                 for (int i = 0; i < 8; i++) {
                     double ang = (i * Math.PI * 0.25);
                     client.world.addParticleClient(net.minecraft.particle.ParticleTypes.CLOUD,
@@ -1099,7 +1291,8 @@ public class VisualState {
                             Math.cos(ang) * 0.08, 0.02, Math.sin(ang) * 0.08);
                 }
             }
-            if (envTickCounter % 3 == 0) {
+            int modTick = VisualConfig.fallingLeavesDensity == 0 ? 5 : (VisualConfig.fallingLeavesDensity == 2 ? 1 : 3);
+            if (envTickCounter % modTick == 0) {
                 var bp = client.player.getBlockPos().add(
                         (int) ((Math.random() - 0.5) * 12),
                         2 + (int) (Math.random() * 6),
@@ -1107,9 +1300,13 @@ public class VisualState {
                 );
                 var st = client.world.getBlockState(bp);
                 if (st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES) && client.world.getBlockState(bp.down()).isAir()) {
-                    var leafEffect = st.isOf(net.minecraft.block.Blocks.CHERRY_LEAVES)
-                            ? net.minecraft.particle.ParticleTypes.CHERRY_LEAVES
-                            : net.minecraft.particle.ParticleTypes.PALE_OAK_LEAVES;
+                    var leafEffect = switch (VisualConfig.fallingLeavesStyle) {
+                        case 1 -> net.minecraft.particle.ParticleTypes.CHERRY_LEAVES;
+                        case 2 -> net.minecraft.particle.ParticleTypes.PALE_OAK_LEAVES;
+                        default -> st.isOf(net.minecraft.block.Blocks.CHERRY_LEAVES)
+                                ? net.minecraft.particle.ParticleTypes.CHERRY_LEAVES
+                                : net.minecraft.particle.ParticleTypes.PALE_OAK_LEAVES;
+                    };
                     client.world.addParticleClient(leafEffect,
                             bp.getX() + Math.random(), bp.getY() - 0.1, bp.getZ() + Math.random(),
                             0.0, -0.02, 0.0);
@@ -1128,15 +1325,15 @@ public class VisualState {
                         (int) ((Math.random() - 0.5) * 10)
                 );
                 var st = client.world.getBlockState(bp);
-                if (st.isOf(net.minecraft.block.Blocks.CAMPFIRE) || st.isOf(net.minecraft.block.Blocks.SOUL_CAMPFIRE)
-                        || st.isOf(net.minecraft.block.Blocks.TORCH) || st.isOf(net.minecraft.block.Blocks.WALL_TORCH)) {
+                if (VisualConfig.subtleFireSparks && (st.isOf(net.minecraft.block.Blocks.CAMPFIRE) || st.isOf(net.minecraft.block.Blocks.SOUL_CAMPFIRE)
+                        || st.isOf(net.minecraft.block.Blocks.TORCH) || st.isOf(net.minecraft.block.Blocks.WALL_TORCH))) {
                     client.world.addParticleClient(net.minecraft.particle.ParticleTypes.SMALL_FLAME,
                             bp.getX() + 0.5 + (Math.random() - 0.5) * 0.25,
                             bp.getY() + 0.65,
                             bp.getZ() + 0.5 + (Math.random() - 0.5) * 0.25,
                             (Math.random() - 0.5) * 0.02, 0.04, (Math.random() - 0.5) * 0.02);
-                } else if (st.isOf(net.minecraft.block.Blocks.LANTERN) || st.isOf(net.minecraft.block.Blocks.SOUL_LANTERN)
-                        || st.isOf(net.minecraft.block.Blocks.AMETHYST_CLUSTER)) {
+                } else if (VisualConfig.subtleLanternGlow && (st.isOf(net.minecraft.block.Blocks.LANTERN) || st.isOf(net.minecraft.block.Blocks.SOUL_LANTERN)
+                        || st.isOf(net.minecraft.block.Blocks.AMETHYST_CLUSTER))) {
                     client.world.addParticleClient(net.minecraft.particle.ParticleTypes.END_ROD,
                             bp.getX() + 0.2 + Math.random() * 0.6, bp.getY() + 0.2 + Math.random() * 0.6, bp.getZ() + 0.2 + Math.random() * 0.6,
                             0.0, 0.015, 0.0);
@@ -1146,13 +1343,58 @@ public class VisualState {
 
         // 5. Low-HP Heartbeat & Hunger Audio Cues
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.LOW_HP_HEARTBEAT)) {
-            if (client.player.getHealth() <= 6.0f && client.player.isAlive() && nowMs - lastHeartbeatMs > 850L) {
+            float hpThresh = VisualConfig.lowHpHeartbeatThresh == 0 ? 4.0f : (VisualConfig.lowHpHeartbeatThresh == 2 ? 8.0f : 6.0f);
+            float hbVol = VisualConfig.lowHpHeartbeatVol == 0 ? 0.30f : (VisualConfig.lowHpHeartbeatVol == 2 ? 0.85f : 0.55f);
+            if (client.player.getHealth() <= hpThresh && client.player.isAlive() && nowMs - lastHeartbeatMs > 850L) {
                 lastHeartbeatMs = nowMs;
-                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASEDRUM.value(), 0.55f, 0.65f);
+                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASEDRUM.value(), hbVol, 0.65f);
             }
-            if (client.player.getHungerManager().getFoodLevel() <= 4 && nowMs - lastHungerCueMs > 4500L) {
+            if (VisualConfig.lowHpHungerCue && client.player.getHungerManager().getFoodLevel() <= 4 && nowMs - lastHungerCueMs > 4500L) {
                 lastHungerCueMs = nowMs;
-                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.4f, 0.55f);
+                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), hbVol * 0.7f, 0.55f);
+            }
+        }
+
+        // 6. Low Durability Sound Alert
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.LOW_DURABILITY_SOUND) && nowMs - lastDurWarnMs > 12000L) {
+            int thrPct = VisualConfig.lowDurabilityPctPreset == 0 ? 10 : (VisualConfig.lowDurabilityPctPreset == 2 ? 25 : 15);
+            boolean lowFound = false;
+            for (var slot : new net.minecraft.entity.EquipmentSlot[]{
+                    net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                    net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET}) {
+                var st = client.player.getEquippedStack(slot);
+                if (!st.isEmpty() && st.isDamageable()) {
+                    int pct = Math.round(((st.getMaxDamage() - st.getDamage()) * 100f) / Math.max(1, st.getMaxDamage()));
+                    if (pct <= thrPct) { lowFound = true; break; }
+                }
+            }
+            if (!lowFound && !VisualConfig.lowDurabilityArmorOnly) {
+                var hand = client.player.getMainHandStack();
+                if (!hand.isEmpty() && hand.isDamageable()) {
+                    int pct = Math.round(((hand.getMaxDamage() - hand.getDamage()) * 100f) / Math.max(1, hand.getMaxDamage()));
+                    if (pct <= thrPct) lowFound = true;
+                }
+            }
+            if (lowFound) {
+                lastDurWarnMs = nowMs;
+                client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, 0.35f, 1.5f);
+                showToast("Внимание: низкая прочность (<" + thrPct + "%)");
+            }
+        }
+
+        // 7. Auto Tips Reminder
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.AUTO_TIPS_REMINDER)) {
+            long interval = switch (VisualConfig.autoTipsIntervalPreset) {
+                case 0 -> 120_000L;
+                case 2 -> 600_000L;
+                default -> 300_000L;
+            };
+            if (nowMs - lastTipsReminderMs >= interval) {
+                lastTipsReminderMs = nowMs;
+                showToast("Напоминание: проверь тотем, броню и зелья!");
+                if (VisualConfig.autoTipsSound) {
+                    client.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 0.45f, 1.25f);
+                }
             }
         }
     }

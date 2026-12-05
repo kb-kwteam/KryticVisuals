@@ -60,4 +60,10 @@ public class InGameHudMixin {
             ci.cancel();
         }
     }
+
+    @Inject(method = "renderHotbar", at = @At("TAIL"))
+    private void krytic$smoothHotbarIndicator(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.HOTBAR_ANIMATOR) || this.client.player == null) return;
+        HudRenderer.renderAnimatedHotbarHighlight(context, this.client);
+    }
 }

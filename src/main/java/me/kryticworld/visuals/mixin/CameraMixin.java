@@ -32,7 +32,8 @@ public abstract class CameraMixin {
     @Inject(method = "clipToSpace", at = @At("HEAD"), cancellable = true)
     private void krytic$cameraNoClip(float desiredCameraDistance, CallbackInfoReturnable<Float> cir) {
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.CAMERA_NOCLIP)) {
-            cir.setReturnValue(desiredCameraDistance);
+            float mult = VisualConfig.cameraNoClipDistPreset == 0 ? 1.0f : (VisualConfig.cameraNoClipDistPreset == 2 ? 1.65f : 1.25f);
+            cir.setReturnValue(desiredCameraDistance * mult);
         }
     }
 }

@@ -18,6 +18,13 @@ public class TntEntityRendererMixin {
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.TNT_TIMER)) return;
         float sec = Math.max(0.0f, state.fuse / 20.0f);
         Formatting color = sec > 2.0f ? Formatting.GREEN : (sec > 1.0f ? Formatting.YELLOW : Formatting.RED);
-        state.displayName = Text.literal(String.format("%.1fs", sec)).formatted(color, Formatting.BOLD);
+        if (VisualConfig.tntTimerBar) {
+            int filled = Math.max(0, Math.min(6, Math.round((sec / 4.0f) * 6)));
+            String bar = " [" + "|".repeat(filled) + ".".repeat(6 - filled) + "]";
+            state.displayName = Text.literal(String.format("%.1fs", sec)).formatted(color, Formatting.BOLD)
+                    .append(Text.literal(bar).formatted(Formatting.GRAY));
+        } else {
+            state.displayName = Text.literal(String.format("%.1fs", sec)).formatted(color, Formatting.BOLD);
+        }
     }
 }

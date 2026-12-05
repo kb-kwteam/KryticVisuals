@@ -16,12 +16,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class EntityRendererMixin<T extends Entity> {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void krytic$entityCulling(T entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.ENTITY_CULLING) || entity == null) return;
+        if (entity == null) return;
+        double dx = entity.getX() - x;
+        double dy = entity.getY() - y;
+        double dz = entity.getZ() - z;
+        double distSq = dx * dx + dy * dy + dz * dz;
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.FPS_BOOST) && VisualConfig.fpsBoostHideFrames
+                && (entity instanceof ItemFrameEntity || entity instanceof ArmorStandEntity || entity instanceof net.minecraft.entity.ExperienceOrbEntity)) {
+            double fpsLimit = VisualConfig.fpsBoostModePreset == 1 ? 100.0 : 256.0; // 10 or 16 blocks
+            if (distSq > fpsLimit) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.ENTITY_CULLING)) return;
         if (entity instanceof ItemFrameEntity || entity instanceof ArmorStandEntity || entity instanceof ItemEntity) {
-            double dx = entity.getX() - x;
-            double dy = entity.getY() - y;
-            double dz = entity.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz > 784.0) { // > 28 blocks
+            double maxSq = VisualConfig.entityCullingDistPreset == 0 ? 400.0 : (VisualConfig.entityCullingDistPreset == 2 ? 1600.0 : 784.0);
+            if (distSq > maxSq) {
                 cir.setReturnValue(false);
             }
         }

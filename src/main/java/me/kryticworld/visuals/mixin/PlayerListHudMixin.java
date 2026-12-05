@@ -30,7 +30,7 @@ public class PlayerListHudMixin {
         if (mc == null || mc.textRenderer == null) return;
         int ping = Math.max(0, entry.getLatency());
         String txt = ping + "ms";
-        int col = ping < 80 ? 0xFF22C55E : (ping < 150 ? 0xFFF59E0B : 0xFFEF4444);
+        int col = !VisualConfig.tabPingColorCoded ? 0xFFF8FAFC : (ping < 80 ? 0xFF22C55E : (ping < 150 ? 0xFFF59E0B : 0xFFEF4444));
         int tw = mc.textRenderer.getWidth(txt);
         context.drawTextWithShadow(mc.textRenderer, txt, x + width - tw - 1, y, col);
         ci.cancel();
