@@ -22,6 +22,23 @@ public class ParticleManagerMixin {
                                        CallbackInfoReturnable<Particle> cir) {
         if (parameters == null) return;
         var type = parameters.getType();
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.EXPLOSIVE_ENHANCE)
+                && (type == ParticleTypes.EXPLOSION || type == ParticleTypes.EXPLOSION_EMITTER)) {
+            me.kryticworld.visuals.ExtraModulesState.addCameraShake(0.95f);
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.PARTICLE_CULL)) {
+            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc != null && mc.player != null) {
+                double dx = mc.player.getX() - x;
+                double dy = mc.player.getY() - y;
+                double dz = mc.player.getZ() - z;
+                double maxDistSq = VisualConfig.getExtraInt("pcull_dist", 1) == 0 ? 196.0 : 576.0;
+                if (dx * dx + dy * dy + dz * dz > maxDistSq) {
+                    cir.setReturnValue(null);
+                    return;
+                }
+            }
+        }
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.PARTICLE_LIMITER)) {
             boolean exp = VisualConfig.particleLimiterExplosions
                     && (type == ParticleTypes.EXPLOSION || type == ParticleTypes.EXPLOSION_EMITTER);

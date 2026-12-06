@@ -13,6 +13,11 @@ public class ClientPlayerEntityMixin {
     @Inject(method = "dropSelectedItem", at = @At("HEAD"), cancellable = true)
     private void krytic$dropConfirm(boolean entireStack, CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.player != null
+                && me.kryticworld.visuals.ExtraModulesState.isSlotLocked(mc.player.getInventory().getSelectedSlot())) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (!VisualState.allowDropSelectedItem(mc)) {
             cir.setReturnValue(false);
         }

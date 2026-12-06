@@ -505,6 +505,8 @@ public class Extra3DRenderer {
             });
             matrices.pop();
         }
+
+        Extra3DPlusRenderer.render(context, client, matrices, camPos, whiteTex, glowTex, now);
     }
 
     private static void drawEdge(net.minecraft.client.render.VertexConsumer vc, MatrixStack.Entry entry,

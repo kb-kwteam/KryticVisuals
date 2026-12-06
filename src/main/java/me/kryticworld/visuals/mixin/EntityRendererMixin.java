@@ -30,6 +30,18 @@ public class EntityRendererMixin<T extends Entity> {
                 return;
             }
         }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.ASYNC_CULLING)
+                && !(entity instanceof net.minecraft.entity.player.PlayerEntity)) {
+            double cullDistSq = switch (VisualConfig.getExtraInt("async_cull_dist", 1)) {
+                case 0 -> 576.0;
+                case 2 -> 2304.0;
+                default -> 1296.0;
+            };
+            if (distSq > cullDistSq || (distSq > 256.0 && frustum != null && !frustum.isVisible(entity.getBoundingBox()))) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.ENTITY_CULLING)) return;
         if (entity instanceof ItemFrameEntity || entity instanceof ArmorStandEntity || entity instanceof ItemEntity) {
             double maxSq = VisualConfig.entityCullingDistPreset == 0 ? 400.0 : (VisualConfig.entityCullingDistPreset == 2 ? 1600.0 : 784.0);

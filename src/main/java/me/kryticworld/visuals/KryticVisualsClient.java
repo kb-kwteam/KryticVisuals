@@ -136,9 +136,33 @@ public class KryticVisualsClient implements ClientModInitializer {
                 String colorCode = !VisualConfig.exactDurabilityColor ? "§f" : (pct > 50 ? "§a" : (pct > 20 ? "§e" : "§c"));
                 lines.add(net.minecraft.text.Text.literal("§7Прочность: " + colorCode + rem + "§7/" + max + " (" + pct + "%)"));
             }
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.ENCHANT_DESC)) {
+                var ench = stack.getOrDefault(net.minecraft.component.DataComponentTypes.ENCHANTMENTS,
+                        net.minecraft.component.type.ItemEnchantmentsComponent.DEFAULT);
+                for (var entry : ench.getEnchantments()) {
+                    String eid = entry.getIdAsString();
+                    String desc = ExtraModulesState.getEnchantDescription(eid);
+                    if (!desc.isEmpty()) {
+                        lines.add(net.minecraft.text.Text.literal(" §8› §7" + desc));
+                    }
+                }
+            }
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.LEGENDARY_TOOLTIPS) && !lines.isEmpty()) {
+                String rarity = stack.getRarity().name();
+                if (!"COMMON".equals(rarity)) {
+                    lines.add(1, net.minecraft.text.Text.literal("§d✦ §l" + rarity + " ITEM"));
+                }
+            }
         });
 
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (VisualConfig.isEnabled(VisualConfig.ModuleId.GUI_BLUR)
+                    && client.world != null
+                    && !(screen instanceof KryticMenuScreen)) {
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(screen).register((scr, ctx, mx, my, td) -> {
+                    ExtraHudRenderer.drawGuiBlurBackdrop(ctx, scaledWidth, scaledHeight);
+                });
+            }
             if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen
                     && VisualConfig.isEnabled(VisualConfig.ModuleId.QUICK_RECONNECT)
                     && VisualState.getLastServerInfo() != null) {

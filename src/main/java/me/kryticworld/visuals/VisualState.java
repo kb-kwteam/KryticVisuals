@@ -100,6 +100,7 @@ public class VisualState {
     private static boolean inWorld = false;
 
     public static void onClientTick(MinecraftClient client) {
+        ExtraModulesState.onTick(client);
         if (client.player == null || client.world == null) {
             inWorld = false;
             wasDead = false;
@@ -837,6 +838,7 @@ public class VisualState {
 
     public static void onEntityTotemPop(Entity entity) {
         if (entity == null) return;
+        ExtraModulesState.onTotemPop(entity);
         long now = System.currentTimeMillis();
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.TOTEM_POP_3D)) {
             totemPop3ds.addLast(new TotemPop3D(entity.getX(), entity.getY() + entity.getHeight() * 0.5, entity.getZ(), now));

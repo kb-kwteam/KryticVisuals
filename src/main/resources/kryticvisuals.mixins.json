@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AtmosphericFogModifierMixin",
+    "BipedEntityModelMixin",
     "BossBarHudMixin",
     "CameraMixin",
     "ChatHudMixin",
@@ -25,6 +26,7 @@
     "LavaFogModifierMixin",
     "LightmapTextureManagerMixin",
     "LivingEntityMixin",
+    "LivingEntityRendererMixin",
     "MouseMixin",
     "OverlayTextureMixin",
     "ParticleManagerMixin",

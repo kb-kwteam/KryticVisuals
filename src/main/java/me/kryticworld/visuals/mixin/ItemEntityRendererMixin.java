@@ -24,15 +24,25 @@ public class ItemEntityRendererMixin {
     )
     private void krytic$itemPhysics(ItemEntityRenderState state, MatrixStack matrices,
                                     OrderedRenderCommandQueue queue, CameraRenderState cameraState, CallbackInfo ci) {
-        if (!VisualConfig.isEnabled(VisualConfig.ModuleId.ITEM_PHYSICS) || state.itemRenderState.isEmpty()) return;
-
-        matrices.push();
-        matrices.translate(0.0f, 0.04f, 0.0f);
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((state.uniqueOffset * 57.29578f) % 360.0f));
-        KRYTIC_RANDOM.setSeed(187L);
-        ItemEntityRenderer.render(matrices, queue, state.light, state, KRYTIC_RANDOM);
-        matrices.pop();
-        ci.cancel();
+        if (state.itemRenderState.isEmpty()) return;
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.ITEM_PHYSICS)) {
+            matrices.push();
+            matrices.translate(0.0f, 0.04f, 0.0f);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((state.uniqueOffset * 57.29578f) % 360.0f));
+            KRYTIC_RANDOM.setSeed(187L);
+            ItemEntityRenderer.render(matrices, queue, state.light, state, KRYTIC_RANDOM);
+            matrices.pop();
+            ci.cancel();
+            return;
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.OLD_ANIMATIONS_17)) {
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(state.age * 3.2f));
+            KRYTIC_RANDOM.setSeed(187L);
+            ItemEntityRenderer.render(matrices, queue, state.light, state, KRYTIC_RANDOM);
+            matrices.pop();
+            ci.cancel();
+        }
     }
 }

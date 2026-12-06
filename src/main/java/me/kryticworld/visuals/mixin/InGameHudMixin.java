@@ -61,8 +61,29 @@ public class InGameHudMixin {
         }
     }
 
+    @Inject(method = "setOverlayMessage", at = @At("HEAD"), cancellable = true)
+    private void krytic$captureActionBar(net.minecraft.text.Text message, boolean tinted, CallbackInfo ci) {
+        me.kryticworld.visuals.ExtraModulesState.setActionBar(message);
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.ACTIONBAR_HUD)
+                && VisualConfig.getExtraBool("actionbar_hide_vanilla", true)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "renderHotbar", at = @At("TAIL"))
     private void krytic$smoothHotbarIndicator(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+        if (this.client.player != null && VisualConfig.isEnabled(VisualConfig.ModuleId.SLOT_LOCK)) {
+            int sw = context.getScaledWindowWidth();
+            int sh = context.getScaledWindowHeight();
+            int startX = sw / 2 - 91;
+            int y = sh - 22;
+            for (int s = 0; s < 9; s++) {
+                if (me.kryticworld.visuals.ExtraModulesState.isSlotLocked(s)) {
+                    int sx = startX + s * 20 + 2;
+                    context.fill(sx, y + 2, sx + 4, y + 6, 0xFFF59E0B);
+                }
+            }
+        }
         if (!VisualConfig.isEnabled(VisualConfig.ModuleId.HOTBAR_ANIMATOR) || this.client.player == null) return;
         HudRenderer.renderAnimatedHotbarHighlight(context, this.client);
     }

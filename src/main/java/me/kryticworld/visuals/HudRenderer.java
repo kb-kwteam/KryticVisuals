@@ -47,10 +47,10 @@ import java.util.UUID;
 public class HudRenderer {
     public static final Identifier KV_ICON = Identifier.of("kryticvisuals", "icon.png");
 
-    private static final int DIVIDER_COLOR = 0x2AFFFFFF;
-    private static final int TEXT_WHITE = 0xFFF8FAFC;
-    private static final int TEXT_MUTED = 0xFFA1A1AA;
-    private static final int TEXT_GREEN = 0xFF22C55E;
+    static final int DIVIDER_COLOR = 0x2AFFFFFF;
+    static final int TEXT_WHITE = 0xFFF8FAFC;
+    static final int TEXT_MUTED = 0xFFA1A1AA;
+    static final int TEXT_GREEN = 0xFF22C55E;
 
     private static final Item[] TRACKED_COOLDOWN_ITEMS = {
             Items.ENDER_PEARL,
@@ -132,6 +132,7 @@ public class HudRenderer {
         if (VisualConfig.stopwatchHud.enabled) renderStopwatchHud(context, client);
         if (VisualConfig.resourcePackHud.enabled) renderResourcePackHud(context, client);
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.HITMARKER)) renderHitmarker(context);
+        ExtraHudRenderer.renderAll(context, client);
 
         if (client.currentScreen instanceof ChatScreen) {
             if (VisualConfig.scoreboard.enabled && client.world != null
@@ -177,6 +178,7 @@ public class HudRenderer {
     }
 
     public static void renderCustomCrosshair(DrawContext context, MinecraftClient client) {
+        if (ExtraHudRenderer.renderExtendedCrosshair(context, client)) return;
         if (client.player == null || !client.options.getPerspective().isFirstPerson()) return;
 
         int cx = context.getScaledWindowWidth() / 2;
@@ -389,7 +391,7 @@ public class HudRenderer {
                 baseH = 18;
             }
             default -> {
-                baseW = 0; baseH = 0;
+                return ExtraHudRenderer.computeBounds(id, client, 0, 0);
             }
         }
 
@@ -1144,15 +1146,15 @@ public class HudRenderer {
 
     // ─── Drawing Primitives (Pulse Glassmorphism) ───────────────────────
 
-    private static int hudWidth(String text) {
+    static int hudWidth(String text) {
         return (int) Math.ceil(hudWidthF(text));
     }
 
-    private static float hudWidthF(String text) {
+    static float hudWidthF(String text) {
         return SmoothFontRenderer.getWidth(text, SmoothFontRenderer.SIZE_REGULAR);
     }
 
-    private static void drawHudCard(DrawContext context, int x, int y, int w, int h, int baseRadius) {
+    static void drawHudCard(DrawContext context, int x, int y, int w, int h, int baseRadius) {
         int r = VisualConfig.applyCornerRadius(baseRadius);
         int bg = VisualConfig.getIslandBgColor();
         int alpha = (bg >>> 24) & 0xFF;
@@ -1160,11 +1162,11 @@ public class HudRenderer {
         SmoothUiRenderer.drawPulseGlassCard(context, x, y, w, h, r, alpha, accent, VisualConfig.hudStyle);
     }
 
-    private static void drawPulsePillAccent(DrawContext context, int h, int accent) {
+    static void drawPulsePillAccent(DrawContext context, int h, int accent) {
         drawRoundedRect(context, 5, 4, 2, Math.max(4, h - 8), 1, accent);
     }
 
-    private static void drawPulseHeader(DrawContext context, int w, String title, String badge, int accent) {
+    static void drawPulseHeader(DrawContext context, int w, String title, String badge, int accent) {
         drawRoundedRect(context, 6, 4, 2, 8, 1, accent);
         drawHudText(context, title, 11, 3, TEXT_WHITE);
         if (badge != null && !badge.isEmpty()) {
@@ -1188,7 +1190,7 @@ public class HudRenderer {
         drawHudTextCentered(context, msg, (w - hudWidthF(msg)) * 0.5f, 0, h, 0xFF000000 | (textHex & 0x00FFFFFF));
     }
 
-    private static void drawHudText(DrawContext context, String text, float x, float y, int color) {
+    static void drawHudText(DrawContext context, String text, float x, float y, int color) {
         if (VisualConfig.textShadow) {
             int alpha = (color >>> 24) & 0xFF;
             int shadowCol = ((alpha * 140 / 255) << 24);
@@ -1197,7 +1199,7 @@ public class HudRenderer {
         SmoothFontRenderer.drawString(context, text, x, y, color, SmoothFontRenderer.SIZE_REGULAR);
     }
 
-    private static void drawHudTextCentered(DrawContext context, String text, float x, float boxY, float boxH, int color) {
+    static void drawHudTextCentered(DrawContext context, String text, float x, float boxY, float boxH, int color) {
         if (VisualConfig.textShadow) {
             int alpha = (color >>> 24) & 0xFF;
             int shadowCol = ((alpha * 140 / 255) << 24);

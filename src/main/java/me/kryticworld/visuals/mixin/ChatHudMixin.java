@@ -40,8 +40,20 @@ public abstract class ChatHudMixin {
     )
     private void krytic$antiSpamAndMention(Text message, net.minecraft.network.message.MessageSignatureData sig,
                                            net.minecraft.client.gui.hud.MessageIndicator indicator, CallbackInfo ci) {
-        if (message != null && !me.kryticworld.visuals.VisualState.checkIncomingChatAllowed(message.getString())) {
+        if (message == null) return;
+        String raw = message.getString();
+        if (!me.kryticworld.visuals.VisualState.checkIncomingChatAllowed(raw)) {
             ci.cancel();
+            return;
+        }
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.CHAT_TABS)) {
+            int tab = me.kryticworld.visuals.ExtraModulesState.getActiveChatTab();
+            boolean isPlayerMsg = raw.contains("<") && raw.contains(">");
+            if (tab == 1 && isPlayerMsg) {
+                ci.cancel();
+            } else if (tab == 2 && !isPlayerMsg) {
+                ci.cancel();
+            }
         }
     }
 

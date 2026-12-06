@@ -59,6 +59,24 @@ public class VisualConfig {
         ARMOR_PROTECTION("armor_protection","Armor Protection %",ModuleTab.HUD,false,3,0.99f,0.88f),
         STOPWATCH_HUD("stopwatch_hud","Секундомер (HUD)",ModuleTab.HUD, false, 3, 0.01f, 0.28f),
         RESOURCE_PACK_HUD("resource_pack_hud","Ресурспак (HUD)",ModuleTab.HUD,false,3,0.99f,0.96f),
+        DYN_CROSSHAIR("dyn_crosshair","Умный прицел",    ModuleTab.HUD, false, 3, 0.50f, 0.50f),
+        INVERT_CROSSHAIR("invert_crosshair","Инверсный прицел",ModuleTab.HUD,false,3,0.50f,0.50f),
+        CROSSHAIR_ICONS("crosshair_icons","Иконки у прицела",ModuleTab.HUD,true,3,0.50f,0.54f),
+        SOUND_RADAR  ("sound_radar",  "Радар звуков",    ModuleTab.HUD, false, 3, 0.50f, 0.50f),
+        JADE_HUD     ("jade_hud",     "Jade (Что в прицеле)",ModuleTab.HUD,true,3, 0.50f, 0.09f),
+        PAPERDOLL_HUD("paperdoll_hud","Мини-персонаж",   ModuleTab.HUD, false, 3, 0.01f, 0.36f),
+        AUTO_HUD     ("auto_hud",     "Умное скрытие HUD",ModuleTab.HUD,false, 3, 0.50f, 0.90f),
+        MOUNT_HUD    ("mount_hud",    "Верхом на мобе",  ModuleTab.HUD, true,  3, 0.50f, 0.84f),
+        HOTBAR_TOOLTIP("hotbar_tooltip","Тултип хотбара",ModuleTab.HUD, true,  3, 0.50f, 0.78f),
+        ARROW_COUNTER("arrow_counter","Счётчик стрел",  ModuleTab.HUD, false, 3, 0.99f, 0.70f),
+        ACTIONBAR_HUD("actionbar_hud","ActionBar HUD",   ModuleTab.HUD, false, 3, 0.50f, 0.74f),
+        SOUND_SUBTITLES("sound_subtitles","Субтитры звуков",ModuleTab.HUD,false,3,0.99f, 0.34f),
+        RAM_ENTITIES_HUD("ram_entities_hud","RAM и Сущности",ModuleTab.HUD,false,3,0.01f,0.06f),
+        DAY_BATTERY_HUD("day_battery_hud","День мира HUD",ModuleTab.HUD,false, 3, 0.01f, 0.99f),
+        BETTER_F3_HUD("better_f3_hud","Модульный F3",    ModuleTab.HUD, false, 3, 0.01f, 0.14f),
+        ENCHANTS_HUD ("enchants_hud", "Чары экипировки", ModuleTab.HUD, false, 3, 0.99f, 0.56f),
+        ATTACK_TIMER_HUD("attack_timer_hud","Таймер удара",ModuleTab.HUD,false,3, 0.50f, 0.56f),
+        ACTIVE_BINDS_HUD("active_binds_hud","Активные режимы",ModuleTab.HUD,false,3,0.01f,0.80f),
 
         // ─── Visuals Modules (30) ───────────────────────────────────────
         LOW_FIRE      ("low_fire",      "Low Fire",        ModuleTab.VISUALS, true,  3, 0, 0),
@@ -111,6 +129,28 @@ public class VisualConfig {
         BUILDING_SHAPES("building_shapes","3D Сфера стройки",ModuleTab.VISUALS,false, 3, 0, 0),
         TIER_TEAM_TAG ("tier_team_tag", "Team / Tier Теги",ModuleTab.VISUALS, true,  3, 0, 0),
         WAVEY_CAPES   ("wavey_capes",   "Плавный 3D-плащ", ModuleTab.VISUALS, true,  3, 0, 0),
+        PLAYER_ANIMATIONS("player_animations","Анимации (Fresh/Punch)",ModuleTab.VISUALS,true,3,0,0),
+        SKIN_LAYERS_3D("skin_layers_3d","3D Слои скина",   ModuleTab.VISUALS, true,  3, 0, 0),
+        HOLD_MY_ITEMS ("hold_my_items", "Физика рук 1-го лица",ModuleTab.VISUALS,true,3, 0, 0),
+        THIRD_PERSON_ACTIONS("third_person_actions","Позы от 3-го лица",ModuleTab.VISUALS,true,3,0,0),
+        VISUAL_HEALTH ("visual_health", "Текстуры ран 3D", ModuleTab.VISUALS, true,  3, 0, 0),
+        MOB_PHYSICS   ("mob_physics",   "Физика моделей мобов",ModuleTab.VISUALS,true,3,0, 0),
+        FWA_BLOCKS    ("fwa_blocks",    "Анимация блоков", ModuleTab.VISUALS, false, 3, 0, 0),
+        BETTER_CLOUDS ("better_clouds", "Объёмные 3D-облака",ModuleTab.VISUALS,false,3, 0, 0),
+        WATER_SPLASHES("water_splashes","3D-брызги воды",  ModuleTab.VISUALS, true,  3, 0, 0),
+        FIREFLIES_DUST("fireflies_dust","Светлячки и пыль",ModuleTab.VISUALS, true,  3, 0, 0),
+        SNORING_TRAILS("snoring_trails","Храп Zzz и следы",ModuleTab.VISUALS, true,  3, 0, 0),
+        VISUALITY_SPARKS("visuality_sparks","Искры кристаллов",ModuleTab.VISUALS,true,3, 0, 0),
+        TOTEM_STUDIO  ("totem_studio",  "Студия тотема 3D",ModuleTab.VISUALS, true,  3, 0, 0),
+        EXPLOSIVE_ENHANCE("explosive_enhance","Улучш. взрывы",ModuleTab.VISUALS,true, 3, 0, 0),
+        EATING_ANIM   ("eating_anim",   "Анимация укусов", ModuleTab.VISUALS, true,  3, 0, 0),
+        DYNAMIC_LIGHTS("dynamic_lights","Динамический свет",ModuleTab.VISUALS, true, 3, 0, 0),
+        CAMERA_SHAKE  ("camera_shake",  "Тряска от взрывов",ModuleTab.VISUALS,false, 3, 0, 0),
+        CAMERA_PRESETS("camera_presets","Пресеты 3-го лица",ModuleTab.VISUALS,false, 3, 0, 0),
+        GUI_BLUR      ("gui_blur",      "Размытие фона GUI",ModuleTab.VISUALS,true,  3, 0, 0),
+        LEGENDARY_TOOLTIPS("legendary_tooltips","Рамки тултипов",ModuleTab.VISUALS,true,3,0, 0),
+        OLD_ANIMATIONS_17("old_animations_17","Олдскул 1.7/1.8",ModuleTab.VISUALS,false,3,0,0),
+        BEACON_SHIELD_STYLE("beacon_shield_style","Маяк и статус щита",ModuleTab.VISUALS,true,3,0,0),
 
         // ─── Utilities Modules (21) ─────────────────────────────────────
         ZOOM          ("zoom",          "Zoom (Приближ.)", ModuleTab.UTILITIES, true,  3, 0, 0),
@@ -161,7 +201,25 @@ public class VisualConfig {
         SCREEN_BORDER_PULSE("screen_border_pulse","Пульс экрана",ModuleTab.UTILITIES,true,3,0,0),
         AUTO_TIPS_REMINDER("auto_tips_reminder","Напоминалка",ModuleTab.UTILITIES,false,3,0,0),
         STATUS_VIBE   ("status_vibe",   "Профиль статуса", ModuleTab.UTILITIES, true,  3, 0, 0),
-        HOTBAR_ANIMATOR("hotbar_animator","Плавный хотбар",ModuleTab.UTILITIES, true,  3, 0, 0);
+        HOTBAR_ANIMATOR("hotbar_animator","Плавный хотбар",ModuleTab.UTILITIES, true,  3, 0, 0),
+        SOUND_MIXER   ("sound_mixer",   "Микшер звуков",   ModuleTab.UTILITIES, false, 3, 0, 0),
+        SOUND_OCCLUSION("sound_occlusion","Эхо пещер / Стены",ModuleTab.UTILITIES,false,3,0,0),
+        PRESENCE_STEPS("presence_steps","Звуки шагов",     ModuleTab.UTILITIES, false, 3, 0, 0),
+        AMBIENT_SOUNDS("ambient_sounds","Биомный эмбиент", ModuleTab.UTILITIES, false, 3, 0, 0),
+        CHAT_TABS     ("chat_tabs",     "Фильтр вкладок чата",ModuleTab.UTILITIES,false,3,0, 0),
+        CHAT_IMAGE_COPY("chat_image_copy","Копир. строки чата",ModuleTab.UTILITIES,true,3,0, 0),
+        CHAT_TRANSLATE("chat_translate","Перевод фраз чата",ModuleTab.UTILITIES,false,3, 0, 0),
+        MOUSE_TWEAKS  ("mouse_tweaks",  "Перенос колесом", ModuleTab.UTILITIES, true,  3, 0, 0),
+        SLOT_LOCK     ("slot_lock",     "Замок слотов",    ModuleTab.UTILITIES, true,  3, 0, 0),
+        ENCHANT_DESC  ("enchant_desc",  "Описание чар",    ModuleTab.UTILITIES, true,  3, 0, 0),
+        SCROLL_TOOLTIP("scroll_tooltip","Скролл тултипов", ModuleTab.UTILITIES, true,  3, 0, 0),
+        KEYBIND_SEARCH("keybind_search","Конфликты клавиш",ModuleTab.UTILITIES, true,  3, 0, 0),
+        SCREENSHOT_GALLERY("screenshot_gallery","Галерея скриншотов",ModuleTab.UTILITIES,true,3,0,0),
+        DISCORD_RPC_EXT("discord_rpc_ext","Статус Discord",ModuleTab.UTILITIES, true,  3, 0, 0),
+        ASYNC_CULLING ("async_culling", "Culling за стенами",ModuleTab.UTILITIES,false,3,0, 0),
+        PARTICLE_CULL ("particle_cull", "Отсечение частиц",ModuleTab.UTILITIES, false, 3, 0, 0),
+        DYNAMIC_FPS   ("dynamic_fps",   "Лимит FPS в фоне",ModuleTab.UTILITIES, true,  3, 0, 0),
+        LIGHTMAP_CACHE("lightmap_cache","Оптимиз. анимаций",ModuleTab.UTILITIES,false,3, 0, 0);
 
         public final String key;
         public final String displayName;
@@ -260,6 +318,31 @@ public class VisualConfig {
     public static final ModuleSettings resourcePackHud = ALL_SETTINGS[ModuleId.RESOURCE_PACK_HUD.ordinal()];
     public static final ModuleSettings chunkHud   = ALL_SETTINGS[ModuleId.CHUNK_HUD.ordinal()];
     public static final ModuleSettings potionAlert = ALL_SETTINGS[ModuleId.POTION_ALERT.ordinal()];
+
+    // Dynamic persisted map for extended 58-module per-setting options
+    private static final java.util.Map<String, Integer> extraInts = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, Boolean> extraBools = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static int getExtraInt(String key, int def) {
+        return extraInts.getOrDefault(key, def);
+    }
+
+    public static void setExtraInt(String key, int val) {
+        extraInts.put(key, val);
+    }
+
+    public static void cycleExtraInt(String key, int def, int mod) {
+        int next = (getExtraInt(key, def) + 1) % Math.max(1, mod);
+        extraInts.put(key, next);
+    }
+
+    public static boolean getExtraBool(String key, boolean def) {
+        return extraBools.getOrDefault(key, def);
+    }
+
+    public static void toggleExtraBool(String key, boolean def) {
+        extraBools.put(key, !getExtraBool(key, def));
+    }
 
     // ─── HUD & Appearance Settings ──────────────────────────────────────
     public static boolean islandShowNick       = true;
@@ -1471,6 +1554,13 @@ public class VisualConfig {
         statusVibeInIsland = readBool(p, "ext.statusVibeInIsland", true);
         hotbarAnimSpeedPreset = clampInt(parseInt(p.getProperty("ext.hotbarAnimSpeedPreset"), 1), 0, 2);
         hotbarAnimGlow = readBool(p, "ext.hotbarAnimGlow", true);
+        for (String key : p.stringPropertyNames()) {
+            if (key.startsWith("cfg.i.")) {
+                extraInts.put(key.substring(6), parseInt(p.getProperty(key), 0));
+            } else if (key.startsWith("cfg.b.")) {
+                extraBools.put(key.substring(6), Boolean.parseBoolean(p.getProperty(key)));
+            }
+        }
     }
 
     private static void saveExtended(Properties p) {
@@ -1626,6 +1716,12 @@ public class VisualConfig {
         p.setProperty("ext.statusVibeInIsland", String.valueOf(statusVibeInIsland));
         p.setProperty("ext.hotbarAnimSpeedPreset", String.valueOf(hotbarAnimSpeedPreset));
         p.setProperty("ext.hotbarAnimGlow", String.valueOf(hotbarAnimGlow));
+        for (var e : extraInts.entrySet()) {
+            p.setProperty("cfg.i." + e.getKey(), String.valueOf(e.getValue()));
+        }
+        for (var e : extraBools.entrySet()) {
+            p.setProperty("cfg.b." + e.getKey(), String.valueOf(e.getValue()));
+        }
     }
 
     private static void readModule(Properties p, ModuleId id, ModuleSettings s) {

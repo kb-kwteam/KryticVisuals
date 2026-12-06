@@ -33,9 +33,9 @@ public class KryticMenuScreen extends Screen {
         }
     }
 
-    private enum SettingKind { TOGGLE, VALUE, COLOR, ACTION, INFO, SIZE_BAR }
+    enum SettingKind { TOGGLE, VALUE, COLOR, ACTION, INFO, SIZE_BAR }
 
-    private record SettingEntry(
+    record SettingEntry(
             String key,
             String label,
             SettingKind kind,
@@ -873,7 +873,7 @@ public class KryticMenuScreen extends Screen {
                     list.add(SettingEntry.toggle("hud_rp_def", "Default как Default", () -> VisualConfig.resourcePackShowDef,
                             () -> VisualConfig.resourcePackShowDef = !VisualConfig.resourcePackShowDef));
                 }
-                default -> {}
+                default -> ExtraSettingsProvider.addHudSettings(id, list);
             }
             list.add(SettingEntry.cycle("hud_style", "Стиль HUD", VisualConfig::getHudStyleLabel,
                     () -> VisualConfig.hudStyle = (VisualConfig.hudStyle + 1) % 4));
@@ -1412,6 +1412,7 @@ public class KryticMenuScreen extends Screen {
                 list.add(SettingEntry.toggle("ut_ha_glw", "Неоновая заливка", () -> VisualConfig.hotbarAnimGlow,
                         () -> VisualConfig.hotbarAnimGlow = !VisualConfig.hotbarAnimGlow));
             }
+            default -> ExtraSettingsProvider.addModuleSettings(id, list);
         }
 
         return list;

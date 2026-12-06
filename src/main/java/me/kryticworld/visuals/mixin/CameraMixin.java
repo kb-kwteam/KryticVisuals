@@ -34,6 +34,10 @@ public abstract class CameraMixin {
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.CAMERA_NOCLIP)) {
             float mult = VisualConfig.cameraNoClipDistPreset == 0 ? 1.0f : (VisualConfig.cameraNoClipDistPreset == 2 ? 1.65f : 1.25f);
             cir.setReturnValue(desiredCameraDistance * mult);
+        } else if (VisualConfig.isEnabled(VisualConfig.ModuleId.CAMERA_PRESETS)) {
+            int p = VisualConfig.getExtraInt("cam_preset_mode", 0);
+            float mult = p == 1 ? 1.45f : (p == 2 ? 2.05f : 1.15f);
+            cir.setReturnValue(desiredCameraDistance * mult);
         }
     }
 }

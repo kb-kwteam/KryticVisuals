@@ -30,6 +30,12 @@ public class GameRendererMixin {
         if (VisualConfig.isEnabled(VisualConfig.ModuleId.CAMERA_OVERHAUL)) {
             matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(VisualState.getCameraRollDeg()));
         }
+        float shake = me.kryticworld.visuals.ExtraModulesState.getCameraShakeStrength();
+        if (shake > 0.001f) {
+            long t = System.currentTimeMillis();
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees((float) Math.sin(t * 0.09) * shake * 2.4f));
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees((float) Math.cos(t * 0.11) * shake * 1.6f));
+        }
     }
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)

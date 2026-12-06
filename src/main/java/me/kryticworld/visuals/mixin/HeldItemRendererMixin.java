@@ -54,6 +54,29 @@ public class HeldItemRendererMixin {
             if (VisualConfig.swingTiltY != 0) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(VisualConfig.swingTiltY * 10.0f));
             if (VisualConfig.swingTiltZ != 0) matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(VisualConfig.swingTiltZ * 10.0f));
         }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.HOLD_MY_ITEMS)) {
+            float sign = (hand == Hand.MAIN_HAND) ? 1.0f : -1.0f;
+            float sway = MathHelper.sin((player.age + tickProgress) * 0.08f) * 0.012f;
+            matrices.translate(0.0f, sway, 0.0f);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sign * 4.5f));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-4.0f));
+        }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.EATING_ANIM) && player.isUsingItem() && player.getActiveHand() == hand) {
+            float bob = MathHelper.sin((player.age + tickProgress) * 1.45f) * 0.032f;
+            matrices.translate(0.0f, bob, 0.0f);
+        }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.OLD_ANIMATIONS_17) && player.isUsingItem() && item.isOf(Items.SHIELD)) {
+            matrices.translate(0.04f, 0.03f, -0.04f);
+        }
+
+        if (VisualConfig.isEnabled(VisualConfig.ModuleId.BEACON_SHIELD_STYLE) && item.isOf(Items.SHIELD)
+                && player.getItemCooldownManager().isCoolingDown(item)) {
+            matrices.translate(0.0f, -0.10f, 0.0f);
+            matrices.scale(0.84f, 0.84f, 0.84f);
+        }
     }
 
     @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)
